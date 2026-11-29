@@ -422,7 +422,8 @@
         "zh": "雪鲤鱼"
       },
       "extensions": [
-        "app"
+        "app",
+        "zip"
       ],
       "firmware": [],
       "input": "dpad-ab-lr-select",
