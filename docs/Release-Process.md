@@ -58,7 +58,7 @@ Pushing the tag triggers `.github/workflows/release.yml`, which:
 1. **Builds the frontend library** (`retro-frontend`) for `arm64-v8a` and
    `x86_64` via `cargo ndk`
 2. **Builds the bundled emulator cores** with `scripts/build-cores.sh` — all
-   nine cores ship inside the APK, nothing is downloaded at runtime. If a
+   eleven cores ship inside the APK, nothing is downloaded at runtime. If a
    core cannot be built, it is skipped (`RETRODROID_SKIP_MISSING=1`) so one
    broken core does not block the release
 3. **Builds the release APKs** with `./scripts/build-apk.sh assembleRelease`

@@ -19,6 +19,8 @@ const ORDER = [
   "spmp8000",
   "wqx",
   "bbk",
+  "mrp",
+  "snowfish",
 ];
 
 function hint(value) {
