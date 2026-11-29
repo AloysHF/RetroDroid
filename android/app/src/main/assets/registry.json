@@ -302,7 +302,6 @@
         {
           "file": "wqxemu/nc3000/nc3000.nand0",
           "required": false,
-          "optional": true,
           "hint": {
             "en": "NC3000 first NAND plane; optional, used when the dump provides it.",
             "zh": "NC3000 第一 NAND 平面；可选，有对应转储时会使用。"
@@ -387,6 +386,53 @@
       "notes": {
         "en": "Runs .gam dictionary games on a 159x96 LCD. Requires 8.BIN and E.BIN firmware for the model selected in Core Options (a4980 by default) under BIOS/bbk/<model>/. A is Enter, B is Exit, Y is Help, X is the R key, Select is Insert and Start is Search.",
         "zh": "运行 .gam 电子词典游戏，屏幕为 159x96。需要所选机型（默认 a4980）的 8.BIN 与 E.BIN 固件，放在 BIOS/bbk/<model>/ 下。A 为确认，B 为退出，Y 为帮助，X 为 R 键，Select 为插入，Start 为查找。"
+      }
+    },
+    {
+      "id": "mrp",
+      "core": "mrpemu",
+      "so": "libmrpemu.so",
+      "short": "MRP",
+      "manufacturer": "Sky-mobi / MTK feature phones",
+      "names": {
+        "en": "MRP (Mythroad)",
+        "zh": "MRP（冒泡）"
+      },
+      "extensions": [
+        "mrp"
+      ],
+      "firmware": [],
+      "input": "dpad-abcd-select",
+      "orientation": "portrait",
+      "noGame": false,
+      "bootOptions": [],
+      "notes": {
+        "en": "Runs Sky-mobi mythroad (MRP) .mrp applications with a 240x320 RGB565 screen and feature-phone key mapping. Experimental: the MiniJ VM is not implemented yet.",
+        "zh": "运行斯凯 mythroad（MRP）平台的 .mrp 应用，240x320 RGB565 屏幕与功能机按键映射。实验性：MiniJ 虚拟机尚未实现。"
+      }
+    },
+    {
+      "id": "snowfish",
+      "core": "snowfishemu",
+      "so": "libsnowfishemu.so",
+      "short": "SnowFish",
+      "manufacturer": "Shanghai SnowFish",
+      "names": {
+        "en": "SnowFish",
+        "zh": "雪鲤鱼"
+      },
+      "extensions": [
+        "app",
+        "zip"
+      ],
+      "firmware": [],
+      "input": "dpad-ab-lr-select",
+      "orientation": "portrait",
+      "noGame": false,
+      "bootOptions": [],
+      "notes": {
+        "en": "Loads .app SnowFish applications. Uses a phone keypad: D-pad, Confirm, soft keys and Select for the number layer. Titles present a 240x320 portrait screen. An optional sibling resource file next to the content (content-stem.pak/.res, or a single .pak/res-named file) is served to games that request one.",
+        "zh": "加载 .app 雪鲤鱼应用。操作对应手机键盘：方向键、确认键、左右软键，按住 Select 切换数字层。游戏为 240x320 竖屏。若内容旁存在资源文件（与内容同名的 .pak/.res，或唯一的 .pak/res 命名文件），会自动提供给需要它的游戏。"
       }
     }
   ]

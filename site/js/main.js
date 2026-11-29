@@ -7,7 +7,7 @@
   'use strict';
 
   // ================================================================
-  // SYSTEM DATA — the nine bundled libretro cores
+  // SYSTEM DATA — the eleven bundled libretro cores
   // ================================================================
   var SYSTEMS = [
     { id: 'native32', icon: 'assets/systems/logo_native32.webp', nameZh: 'Native32', nameEn: 'Native32', core: 'native32emu', lic: 'bsd',
@@ -45,7 +45,15 @@
     { id: 'wqx', icon: 'assets/systems/logo_wqx.webp', nameZh: '文曲星 WQX', nameEn: 'WQX (Wenquxing)', core: 'wqx', lic: 'gpl',
       subZh: 'nc1020 / pc1000 / cc800 / nc2000 / nc3000', subEn: 'nc1020 / pc1000 / cc800 / nc2000 / nc3000',
       descZh: '从 NC1020 到 NC3000 的文曲星全机型，无需游戏内容，选择机型直接启动固件。',
-      descEn: 'Every Wenquxing model from NC1020 to NC3000 — no game content needed, just boot the firmware.' }
+      descEn: 'Every Wenquxing model from NC1020 to NC3000 — no game content needed, just boot the firmware.' },
+    { id: 'mrp', icon: 'assets/systems/logo_mrp.webp', nameZh: 'MRP（冒泡）', nameEn: 'MRP (Mythroad)', core: 'mrpemu', lic: 'gpl',
+      subZh: '斯凯 mythroad 功能机游戏', subEn: 'Sky-mobi mythroad feature-phone games',
+      descZh: '斯凯 mythroad（冒泡社区）平台的功能机游戏，.mrp 文件直接加载，还原功能机屏幕与按键。',
+      descEn: 'Sky-mobi mythroad feature-phone games — load .mrp titles directly, with the feature-phone screen and keypad mapping.' },
+    { id: 'snowfish', icon: 'assets/systems/logo_snowfish.webp', nameZh: '雪鲤鱼', nameEn: 'SnowFish', core: 'snowfishemu', lic: 'bsd',
+      subZh: '雪鲤鱼 .app 手机游戏', subEn: 'SnowFish .app phone games',
+      descZh: '上海雪鲤鱼平台的手机游戏，.app 文件直接加载，方向键与软键对应手机键盘操作。',
+      descEn: 'Shanghai SnowFish phone games — load .app titles directly, with D-pad and soft keys mapping the phone keypad.' }
   ];
 
   var LICENSES = [
@@ -66,7 +74,9 @@
     { repo: 'PlaydiaEmu', zh: 'Bandai Playdia 主机模拟器', en: 'Bandai Playdia console emulator' },
     { repo: 'BBKEmu', zh: '步步高电子词典模拟器', en: 'BBK electronic dictionary emulator' },
     { repo: 'LavaXEmu', zh: 'Lava X 学习掌机模拟器', en: 'Lava X learning handheld emulator' },
-    { repo: 'WQXEmu', zh: '文曲星电子词典模拟器', en: 'Wenquxing dictionary emulator' }
+    { repo: 'WQXEmu', zh: '文曲星电子词典模拟器', en: 'Wenquxing dictionary emulator' },
+    { repo: 'MrpEmu', zh: 'MRP（冒泡）功能机游戏模拟器', en: 'MRP (Mythroad) feature-phone game emulator' },
+    { repo: 'SnowFishEmu', zh: '雪鲤鱼手机游戏模拟器', en: 'SnowFish phone game emulator' }
   ];
 
   // ================================================================
@@ -75,8 +85,8 @@
   var translations = {
     zh: {
       // meta
-      'meta-title': 'RetroDroid — 一个 APK，九大经典系统',
-      'meta-desc': 'RetroDroid：Android 全能 libretro 前端，一个 APK 内置九大模拟器核心，无需在应用内下载',
+      'meta-title': 'RetroDroid — 一个 APK，十一大经典系统',
+      'meta-desc': 'RetroDroid：Android 全能 libretro 前端，一个 APK 内置十一大模拟器核心，无需在应用内下载',
       // nav
       'nav-systems': '支持系统',
       'nav-features': '特性',
@@ -84,7 +94,7 @@
       'nav-family': '模拟器家族',
       // hero
       'hero-tag': 'AloysHF 模拟器家族 · Android 全能前端',
-      'hero-subtitle': '一个 APK，九大经典系统，应用内零下载',
+      'hero-subtitle': '一个 APK，十一大经典系统，应用内零下载',
       'hero-desc': '所有模拟器核心随 APK 一并内置、随应用一同更新——从 Sunplus 芯片游戏到文曲星电子词典，一台手机全部搞定。',
       'hero-download': '下载 APK',
       'hero-github': '查看源码',
@@ -101,7 +111,7 @@
       'stat-slots-sub': '带预览图与自动存档',
       // about
       'about-title': 'RetroDroid 是什么？',
-      'about-p1': 'RetroDroid 是 <strong>AloysHF 模拟器家族</strong>的 Android 门户：它自己不模拟任何硬件，而是把家族中的九个模拟器核心以 libretro 核心的形式打包进同一个 APK。',
+      'about-p1': 'RetroDroid 是 <strong>AloysHF 模拟器家族</strong>的 Android 门户：它自己不模拟任何硬件，而是把家族中的十一个模拟器核心以 libretro 核心的形式打包进同一个 APK。',
       'about-p2': '游戏与固件放在设备上固定的文件夹里，打开应用直接选择即可游玩——没有核心下载器，没有联网配置，一切开箱即用。',
       'about-point1': '核心随 APK 一起更新，永远保持一致',
       'about-point2': '系统列表由每个核心的 android.json 档案自动生成',
@@ -120,15 +130,15 @@
       'arch-chip-input': '输入',
       'arch-chip-save': '即时存档',
       'arch-cores-label': '核心层',
-      'arch-cores-sub': '9 个核心以 .so 形式打包在 APK 的 jniLibs 中，运行时按需 dlopen',
+      'arch-cores-sub': '11 个核心以 .so 形式打包在 APK 的 jniLibs 中，运行时按需 dlopen',
       // systems
       'sys-title': '支持系统',
-      'sys-subtitle': '九个模拟器核心，随 APK 一并内置',
+      'sys-subtitle': '十一个模拟器核心，随 APK 一并内置',
       // features
       'feat-title': '核心特性',
       'feat-subtitle': '为掌上游戏库而设计的每一个细节',
       'feat-bundle-title': '核心全内置',
-      'feat-bundle-desc': '九个模拟器核心全部打包进 APK，没有任何应用内下载或联网校验，装好就能离线畅玩。',
+      'feat-bundle-desc': '十一个模拟器核心全部打包进 APK，没有任何应用内下载或联网校验，装好就能离线畅玩。',
       'feat-lib-title': '固定本机游戏库',
       'feat-lib-desc': '游戏放在 /sdcard/RetroDroid 固定目录下，首次启动自动建好目录树，放入文件刷新即见。',
       'feat-save-title': '即时存档与续玩',
@@ -182,8 +192,8 @@
     },
     en: {
       // meta
-      'meta-title': 'RetroDroid — One APK, nine classic systems',
-      'meta-desc': 'RetroDroid: an all-in-one libretro frontend for Android. One APK with nine emulator cores bundled — no in-app downloads',
+      'meta-title': 'RetroDroid — One APK, eleven classic systems',
+      'meta-desc': 'RetroDroid: an all-in-one libretro frontend for Android. One APK with eleven emulator cores bundled — no in-app downloads',
       // nav
       'nav-systems': 'Systems',
       'nav-features': 'Features',
@@ -191,7 +201,7 @@
       'nav-family': 'Family',
       // hero
       'hero-tag': 'AloysHF emulator family · Android frontend',
-      'hero-subtitle': 'One APK, nine classic systems, zero in-app downloads',
+      'hero-subtitle': 'One APK, eleven classic systems, zero in-app downloads',
       'hero-desc': 'Every emulator core ships inside the APK and updates together with the app — from Sunplus chip games to Wenquxing dictionaries, all on one phone.',
       'hero-download': 'Download APK',
       'hero-github': 'View Source',
@@ -208,7 +218,7 @@
       'stat-slots-sub': 'With previews & auto-save',
       // about
       'about-title': 'What is RetroDroid?',
-      'about-p1': 'RetroDroid is the <strong>Android gateway to the AloysHF emulator family</strong>: it emulates nothing itself — instead, it packages the nine emulator cores of the family as libretro cores inside a single APK.',
+      'about-p1': 'RetroDroid is the <strong>Android gateway to the AloysHF emulator family</strong>: it emulates nothing itself — instead, it packages the eleven emulator cores of the family as libretro cores inside a single APK.',
       'about-p2': 'Games and firmware live in one fixed folder on your device. Open the app, pick a title and play — no core downloader, no online setup, everything works out of the box.',
       'about-point1': 'Cores update together with the APK, always in sync',
       'about-point2': 'The system list is generated from each core\'s android.json profile',
@@ -227,15 +237,15 @@
       'arch-chip-input': 'Input',
       'arch-chip-save': 'Save states',
       'arch-cores-label': 'Cores',
-      'arch-cores-sub': '9 cores packaged as .so libraries in the APK\'s jniLibs, dlopened on demand',
+      'arch-cores-sub': '11 cores packaged as .so libraries in the APK\'s jniLibs, dlopened on demand',
       // systems
       'sys-title': 'Supported Systems',
-      'sys-subtitle': 'Nine emulator cores, all bundled in the APK',
+      'sys-subtitle': 'Eleven emulator cores, all bundled in the APK',
       // features
       'feat-title': 'Core Features',
       'feat-subtitle': 'Every detail designed for a handheld game library',
       'feat-bundle-title': 'All Cores Bundled',
-      'feat-bundle-desc': 'Nine emulator cores ship inside the APK — no in-app downloads, no online checks. Install once and play offline.',
+      'feat-bundle-desc': 'Eleven emulator cores ship inside the APK — no in-app downloads, no online checks. Install once and play offline.',
       'feat-lib-title': 'Fixed On-Device Library',
       'feat-lib-desc': 'Games live under the fixed /sdcard/RetroDroid folder. The folder tree is created on first launch — drop files in and refresh.',
       'feat-save-title': 'Save States & Resume',
