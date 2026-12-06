@@ -41,7 +41,7 @@ without per-app patches.
   `RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY`. RetroDroid returns one shared,
   persistent system root for every core. A core must therefore use its own
   fixed subfolder and exact file names: `bbkemu/a4980/8.BIN`,
-  `wqxemu/<model>/<model>.rom`, `hyperscanemu/spg290.bin`. Names are
+  `wqxemu/<model>/<model>.rom`. Names are
   case-sensitive; there is no search across sibling folders and no
   content-based discovery.
 - The same relative layout is used by the standalone emulator, RetroArch,

@@ -14,7 +14,7 @@ import java.util.Locale
 /**
  * The fixed, user-visible game library at /sdcard/RetroDroid:
  * ROMs live in ROMS/<system>/ and firmware in BIOS/<system>/<model>/. The
- * core's own folder prefix (bbkemu/, wqxemu/, hyperscanemu/) is added when the
+ * core's own folder prefix (bbkemu/, wqxemu/) is added when the
  * files are copied into the shared private system root.
  */
 object Library {
@@ -34,7 +34,7 @@ object Library {
 
     /**
      * Path of a firmware file below BIOS/<system>/. Core profiles prefix every
-     * entry with the core folder (bbkemu/, wqxemu/, hyperscanemu/); that wrapper
+     * entry with the core folder (bbkemu/, wqxemu/); that wrapper
      * is dropped from the user-visible layout because the system folder already
      * names the device.
      */
