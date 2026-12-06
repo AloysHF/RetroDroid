@@ -99,7 +99,6 @@ there is nothing to pick on every launch:
     │   ├── a4980/          8.BIN, E.BIN
     │   └── a4988/          8.BIN, E.BIN (optional model)
     ├── coolbar/            coolbaremu_orientation.csv (optional)
-    ├── hyperscan/          spg290.bin, hyperscan.bin
     └── wqx/
         ├── nc1020/         obj_lu.bin, nc1020.fls
         ├── pc1000/         pc1000.rom, pc1000.nor
