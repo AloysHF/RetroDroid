@@ -70,6 +70,7 @@ private val systemLogos = mapOf(
     "bbk" to R.drawable.logo_bbk,
     "mrp" to R.drawable.logo_mrp,
     "snowfish" to R.drawable.logo_snowfish,
+    "vxp" to R.drawable.logo_vxp,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

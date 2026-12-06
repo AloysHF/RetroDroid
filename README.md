@@ -17,7 +17,7 @@
   <a href="https://qm.qq.com/q/LAO7DKAWUC"><img src="https://img.shields.io/badge/QQ%E7%BE%A4-Join%20Us-12B7F5?logo=tencent-qq&logoColor=white" alt="QQ Group"></a>
 </p>
 
-An all-in-one libretro frontend for Android. One APK, eleven systems, no
+An all-in-one libretro frontend for Android. One APK, twelve systems, no
 in-app core downloads: every emulator core ships inside the app and is updated
 together with the app.
 
@@ -37,6 +37,7 @@ RetroDroid is the Android companion of the emulator family developed under
 | WQX (文曲星) | `wqx` | GPL-3.0 |
 | MRP (Mythroad) | `mrpemu` | GPL-3.0 |
 | SnowFish (雪鲤鱼) | `snowfishemu` | BSD-3-Clause |
+| VXP (VRE/MRE) | `vxpemu` | GPL-3.0 |
 
 RetroDroid itself is BSD-3-Clause (see [LICENSE](LICENSE)). Bundled core
 binaries keep their own license; their sources live in the corresponding
@@ -93,6 +94,7 @@ there is nothing to pick on every launch:
 │   ├── wqx/
 │   ├── mrp/
 │   ├── snowfish/
+│   ├── vxp/
 │   └── bbk/
 └── BIOS/
     ├── bbk/
@@ -189,5 +191,5 @@ rolling `nightly-build` prerelease carries the latest master APKs.
 ## Legal
 
 RetroDroid does not include games or console firmware. Users must own the
-content they run. The four GPL-3.0 cores are bundled as separate dynamic
+content they run. The five GPL-3.0 cores are bundled as separate dynamic
 libraries and their complete sources are published in their own repositories.
