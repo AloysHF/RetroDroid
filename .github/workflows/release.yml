@@ -72,7 +72,7 @@ jobs:
             - `app-arm64-v8a-release.apk`: 64-bit ARM devices.
             - `app-x86_64-release.apk`: x86_64 emulators and Chromebooks.
 
-            All APKs bundle the nine emulator cores; nothing is downloaded at runtime.
+            All APKs bundle every emulator core; nothing is downloaded at runtime.
           files: android/app/build/outputs/apk/release/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
