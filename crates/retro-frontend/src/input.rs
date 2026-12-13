@@ -15,6 +15,9 @@ pub struct KeyEvent {
 pub struct InputState {
     buttons: u32,
     keys: [bool; keymap::KEY_COUNT],
+    pointer_x: i16,
+    pointer_y: i16,
+    pointer_pressed: bool,
 }
 
 impl Default for InputState {
@@ -22,6 +25,9 @@ impl Default for InputState {
         Self {
             buttons: 0,
             keys: [false; keymap::KEY_COUNT],
+            pointer_x: 0,
+            pointer_y: 0,
+            pointer_pressed: false,
         }
     }
 }
@@ -88,6 +94,15 @@ pub fn take_key_events() -> Vec<KeyEvent> {
     std::mem::take(&mut *lock(events()))
 }
 
+/// Track the single touch pointer as libretro axis values
+/// (`-0x7fff..0x7fff`, origin at the screen centre).
+pub fn set_pointer(x: i16, y: i16, pressed: bool) {
+    let mut state = lock(input());
+    state.pointer_x = x;
+    state.pointer_y = y;
+    state.pointer_pressed = pressed;
+}
+
 pub unsafe extern "C" fn input_poll() {}
 
 pub unsafe extern "C" fn input_state(port: u32, device: u32, index: u32, id: u32) -> i16 {
@@ -112,6 +127,61 @@ pub unsafe extern "C" fn input_state(port: u32, device: u32, index: u32, id: u32
             let state = lock(input());
             state.keys.get(id as usize).copied().unwrap_or(false) as i16
         }
+        RETRO_DEVICE_POINTER => {
+            if index != 0 {
+                return 0;
+            }
+            let state = lock(input());
+            match id {
+                RETRO_DEVICE_ID_POINTER_X => state.pointer_x,
+                RETRO_DEVICE_ID_POINTER_Y => state.pointer_y,
+                RETRO_DEVICE_ID_POINTER_PRESSED => state.pointer_pressed as i16,
+                RETRO_DEVICE_ID_POINTER_COUNT => state.pointer_pressed as i16,
+                _ => 0,
+            }
+        }
         _ => 0,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pointer_reports_position_press_and_count() {
+        reset();
+        set_pointer(-0x1000, 0x2000, true);
+        unsafe {
+            assert_eq!(
+                input_state(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_X),
+                -0x1000
+            );
+            assert_eq!(
+                input_state(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_Y),
+                0x2000
+            );
+            assert_eq!(
+                input_state(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_PRESSED),
+                1
+            );
+            assert_eq!(
+                input_state(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_COUNT),
+                1
+            );
+            // Only the first touch index is tracked.
+            assert_eq!(
+                input_state(0, RETRO_DEVICE_POINTER, 1, RETRO_DEVICE_ID_POINTER_X),
+                0
+            );
+        }
+        set_pointer(0, 0, false);
+        unsafe {
+            assert_eq!(
+                input_state(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_PRESSED),
+                0
+            );
+        }
+        reset();
     }
 }

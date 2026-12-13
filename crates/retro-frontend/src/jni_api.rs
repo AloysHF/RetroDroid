@@ -4,7 +4,7 @@ use std::ffi::c_void;
 use std::panic::AssertUnwindSafe;
 
 use jni::objects::{JByteArray, JClass, JObject, JShortArray, JString};
-use jni::sys::{jboolean, jbyteArray, jint, jstring, JNI_FALSE, JNI_TRUE};
+use jni::sys::{jboolean, jbyteArray, jfloat, jint, jstring, JNI_FALSE, JNI_TRUE};
 use jni::{Env, EnvUnowned};
 
 use crate::audio;
@@ -282,6 +282,21 @@ pub extern "system" fn Java_com_aloyshf_retrodroid_core_NativeCore_nativeSetKey(
     down: jboolean,
 ) {
     input::set_key(android_keycode, down != JNI_FALSE);
+}
+
+/// Update the touch pointer. `x`/`y` are normalised to `0.0..=1.0` inside the
+/// presented frame; libretro wants `-0x7fff..=0x7fff` with the origin at the
+/// centre of that frame.
+#[no_mangle]
+pub extern "system" fn Java_com_aloyshf_retrodroid_core_NativeCore_nativeSetPointer(
+    _env: EnvUnowned,
+    _class: JClass,
+    x: jfloat,
+    y: jfloat,
+    pressed: jboolean,
+) {
+    let axis = |value: f32| (value.clamp(0.0, 1.0) * 0xFFFF as f32).round() as i32 - 0x7FFF;
+    input::set_pointer(axis(x) as i16, axis(y) as i16, pressed != JNI_FALSE);
 }
 
 #[no_mangle]

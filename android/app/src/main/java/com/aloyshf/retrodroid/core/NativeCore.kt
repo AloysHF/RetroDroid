@@ -40,6 +40,9 @@ object NativeCore {
     external fun nativeSetButtons(mask: Int)
     external fun nativeSetKey(androidKeycode: Int, down: Boolean)
 
+    /** Touch position normalised to `0f..1f` inside the presented frame. */
+    external fun nativeSetPointer(x: Float, y: Float, pressed: Boolean)
+
     external fun nativeSetOption(key: String, value: String): Boolean
     external fun nativeOptions(): String
     external fun nativeSystemInfo(): String

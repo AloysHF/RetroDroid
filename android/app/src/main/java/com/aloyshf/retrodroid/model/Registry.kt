@@ -56,6 +56,9 @@ data class SystemInfo(
     val extensions: List<String>,
     val firmware: List<FirmwareFile>,
     val input: String,
+    /** Core option that toggles controls the core draws itself; when enabled
+     * the app hides its own touch overlay. Empty for cores without one. */
+    val controlsOption: String = "",
     val orientation: String,
     val noGame: Boolean,
     val bootOptions: List<BootOption>,
@@ -163,6 +166,7 @@ object Registry {
             extensions = extensions,
             firmware = firmware,
             input = item.optString("input", "dpad-ab-select"),
+            controlsOption = item.optString("controlsOption"),
             orientation = item.optString("orientation", "landscape"),
             noGame = item.optBoolean("noGame", false),
             bootOptions = bootOptions,
