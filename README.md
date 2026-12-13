@@ -126,7 +126,9 @@ there is nothing to pick on every launch:
    pause menu offers five save slots with previews, screenshots, embedded
    settings (theme, orientation, rotation and scaling), core options and exit.
    Leaving a game writes an automatic save; the next launch offers to continue
-   from it. The back gesture returns to the game list.
+   from it. The back gesture returns to the game list. While a game is running
+   the status and navigation bars are hidden; swiping from the screen edge
+   shows them temporarily, and leaving the game restores them.
 
 Games are opened in place from the library. Folders below `ROMS/<system>/` are
 listed before the games of the current folder and open one level at a time, so
