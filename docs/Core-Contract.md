@@ -117,6 +117,14 @@ without per-app patches.
   `RETRO_DEVICE_KEYBOARD` state from `retro_input_state`.
 - Input must be edge-stable: pressing a key for N frames is seen as N frames.
   Cores should use the provided input snapshot once per `retro_run()`.
+- Touch-driven systems may poll `RETRO_DEVICE_POINTER` (port 0, pointer 0).
+  The frontend forwards every touch the on-screen pad does not consume as
+  normalised pointer axes (`RETRO_DEVICE_ID_POINTER_X/Y` in
+  `-0x7fff..0x7fff`, origin at the centre of the presented frame) plus
+  `RETRO_DEVICE_ID_POINTER_PRESSED`.
+  The presented frame is exactly the size the core reports through
+  `RETRO_ENVIRONMENT_SET_GEOMETRY`, so a core may draw its own controls below
+  the guest screen and hit-test them in that same coordinate space.
 
 ## 2. Android build requirements
 
@@ -172,6 +180,7 @@ generate the system registry; nothing else is hard-coded in the app.
 | `save_state_format` | Version written into save-state envelopes; must match the core. |
 | `firmware` | Files the core reads from the system directory, relative to the shared system root: `[{ "file": "wqxemu/nc1020/obj_lu.bin", "required": true, "hint": { "en": "...", "zh": "..." } }]`. RetroDroid shows the same path below `BIOS/<system>/` with the leading core folder hidden. `required: false` marks an optional support file (for example `coolbaremu/coolbaremu_orientation.csv`): it is copied when present and never blocks loading. `optional: true` narrows that to a single model: the core reads the dump when it exists but boots without it (for example `wqxemu/nc3000/nc3000.nand0`), so a model with only its optional dumps missing stays startable and RetroDroid shows them as a warning instead of an error. |
 | `input.preset` | Frontend layout id: `dpad-ab-select`, `dpad-abcd-select`, `dpad-ab-lr-select`, `qwerty`. |
+| `input.self_drawn_controls_option` | Optional core option key that toggles controls the core draws inside the presented frame (for example a phone keypad below the guest screen). While the stored value is `enabled`, RetroDroid hides its own on-screen pad and forwards touches through `RETRO_DEVICE_POINTER` (see 1.8). |
 | `video.orientation` | Preferred emulation orientation: `landscape` or `portrait`. |
 
 ## 4. Reference implementation

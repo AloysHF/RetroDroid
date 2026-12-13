@@ -50,6 +50,7 @@
         }
       ],
       "input": "dpad-ab-lr-select",
+      "controlsOption": "coolbaremu_virtual_keypad",
       "orientation": "portrait",
       "noGame": false,
       "bootOptions": [],

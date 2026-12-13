@@ -7,6 +7,8 @@ import android.view.SurfaceView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,15 +44,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -203,7 +208,10 @@ fun EmulationScreen(
     LaunchedEffect(menuOpen, optionsOpen, resumePrompt) {
         NativeCore.nativePause(menuOpen || optionsOpen || resumePrompt)
         // Hardware-held buttons must not leak into the game across a pause.
-        if (menuOpen || optionsOpen || resumePrompt) pad.clear()
+        if (menuOpen || optionsOpen || resumePrompt) {
+            pad.clear()
+            NativeCore.nativeSetPointer(0f, 0f, false)
+        }
     }
 
     // A gamepad that disconnects mid-press would otherwise leave bits stuck.
@@ -230,6 +238,14 @@ fun EmulationScreen(
             if (events.shutdown) {
                 onExit()
                 break
+            }
+            // A core option can grow the presented frame (for example an
+            // in-core keypad dock), so keep the layout in step with it.
+            if (started) {
+                val info = NativeCore.nativeAvInfo()
+                if (info.size >= 2 && (info[0] != video[0] || info[1] != video[1])) {
+                    video = info
+                }
             }
         }
     }
@@ -469,6 +485,27 @@ fun EmulationScreen(
                 },
             )
 
+            // Touch input belongs to the core: the presented frame may carry
+            // its own controls below the guest screen.
+            if (started && !menuOpen && !optionsOpen && !resumePrompt) {
+                Box(
+                    modifier = videoModifier.pointerInput(rotation) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            down.consume()
+                            sendPointer(down.position, size, rotation, true)
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                change.consume()
+                                sendPointer(change.position, size, rotation, change.pressed)
+                                if (!change.pressed) break
+                            }
+                        }
+                    },
+                )
+            }
+
             if (!loaded) {
                 if (failed) {
                     Column(
@@ -500,9 +537,15 @@ fun EmulationScreen(
                 )
             }
 
-            // Virtual controls take a back seat once a real controller is
-            // plugged in, unless the user opts out of the auto-hide.
-            if (!failed && !menuOpen && (!gamepadConnected || !prefs.hideControlsWithGamepad())) {
+            // The touch overlay steps aside for controls the core draws
+            // itself (declared by its profile) and, unless the user opts
+            // out, once a real controller is plugged in.
+            val coreControls = system.controlsOption.isNotEmpty() &&
+                prefs.option(system.core, system.controlsOption, "disabled")
+                    .equals("enabled", ignoreCase = true)
+            if (!failed && !menuOpen && !coreControls &&
+                (!gamepadConnected || !prefs.hideControlsWithGamepad())
+            ) {
                 ControlOverlay(
                     preset = system.input,
                     state = pad,
@@ -600,6 +643,23 @@ fun EmulationScreen(
             }
         }
     }
+}
+
+/**
+ * Forward a touch inside the presented frame to the core. The frame was
+ * rotated clockwise for display, so undo that rotation before normalising.
+ */
+private fun sendPointer(position: Offset, area: IntSize, rotation: Int, pressed: Boolean) {
+    if (area.width <= 0 || area.height <= 0) return
+    val u = position.x / area.width
+    val v = position.y / area.height
+    val (x, y) = when (rotation) {
+        90 -> v to 1f - u
+        180 -> 1f - u to 1f - v
+        270 -> 1f - v to u
+        else -> u to v
+    }
+    NativeCore.nativeSetPointer(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f), pressed)
 }
 
 @Composable

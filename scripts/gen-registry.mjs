@@ -53,6 +53,11 @@ function normalize(profile) {
         hint: hint(entry.hint),
       })),
     input: profile.input?.preset ?? "dpad-ab-select",
+    // Only emitted when a core draws its own on-screen controls, so the
+    // registry stays compact and the field stays opt-in.
+    ...(profile.input?.self_drawn_controls_option
+      ? { controlsOption: profile.input.self_drawn_controls_option }
+      : {}),
     orientation: profile.video?.orientation ?? "landscape",
     noGame: profile.no_game === true,
     bootOptions: (profile.boot_options ?? []).map((option) => ({
