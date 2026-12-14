@@ -192,7 +192,7 @@
     <string name="help_section_firmware_only">仅固件系统</string>
     <string name="help_firmware_only_body">这些系统没有游戏文件：复制目标机型的转储文件，在系统页面选择对应机型，然后点「启动固件」。</string>
     <string name="help_section_playing">游戏操作</string>
-    <string name="help_playing_body">点按游戏即可开始。按返回键打开暂停菜单：可用带预览的五个存档位存读档、截图、不离开游戏直接修改设置、重置、打开核心设置和退出。离开游戏时会自动存档，下次启动可直接继续。屏幕按键对应原机按键；词典类系统使用屏幕键盘。</string>
+    <string name="help_playing_body">点按游戏即可开始。按返回键打开暂停菜单：可用带预览的五个存档位存读档、截图、不离开游戏直接修改设置、重置、打开核心设置和退出。离开游戏时会自动存档，下次启动可直接继续。屏幕按键对应原机按键；词典类系统在整机外壳模式下显示完整键盘。</string>
     <string name="help_section_trouble">常见问题</string>
     <string name="help_trouble_game">游戏没有出现：检查扩展名，确认放在正确的 ROMS/&lt;system&gt; 目录，然后点「刷新」。</string>
     <string name="help_trouble_firmware">未识别固件：逐字核对文件名与目录拼写，然后点「刷新」或重启应用。</string>
