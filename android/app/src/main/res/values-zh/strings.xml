@@ -57,6 +57,8 @@
     <string name="firmware_imported">固件已导入。</string>
     <string name="firmware_failed">固件导入失败。</string>
     <string name="boot_firmware">启动固件</string>
+    <string name="boot_firmware_only">仅 BIOS 启动</string>
+    <string name="boot_firmware_only_hint">%1$s 支持无游戏启动，在上方选择该机型即可。</string>
     <string name="boot_firmware_waiting">请先导入上面的固件文件。</string>
     <string name="model_firmware_ready">固件就绪</string>
     <string name="model_firmware_missing">缺少固件：%1$s</string>

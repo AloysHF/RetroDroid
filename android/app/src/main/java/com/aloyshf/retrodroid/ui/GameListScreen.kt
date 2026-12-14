@@ -110,6 +110,9 @@ fun GameListScreen(
     var refreshKey by remember { mutableIntStateOf(0) }
     var firmwareVersion by remember { mutableIntStateOf(0) }
     val models = remember(system) { system.models() }
+    val firmwareBootValues = remember(system) {
+        system.bootOptions.firstOrNull()?.noGameValues.orEmpty()
+    }
     var model by remember(system.id) {
         mutableStateOf(
             // Ignore a stored value the profile no longer offers so the panel
@@ -305,6 +308,23 @@ fun GameListScreen(
                     )
                 }
             } else {
+                if (firmwareBootValues.isNotEmpty()) {
+                    FirmwareBootCard(
+                        system = system,
+                        language = language,
+                        models = models,
+                        selected = model,
+                        firmwareBootValues = firmwareBootValues,
+                        missing = missingByModel[model] ?: ModelFirmwareState(),
+                        onSelect = { value ->
+                            system.bootOptions.firstOrNull()?.key?.let { key ->
+                                prefs.setOption(system.core, key, value)
+                            }
+                            model = value
+                        },
+                        onStart = { onPlay(null) },
+                    )
+                }
                 BrowseControls(
                     query = query,
                     onQueryChange = { query = it },
@@ -621,6 +641,125 @@ private fun BootPanel(
                 Text(stringResource(R.string.boot_firmware))
             }
             if (!missing.ready) {
+                Text(
+                    stringResource(R.string.boot_firmware_waiting),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Compact model selector for a game system that can also boot a model's
+ * firmware without content. Selecting a bootable model reveals the start
+ * button; the game list stays available below.
+ */
+@Composable
+private fun FirmwareBootCard(
+    system: SystemInfo,
+    language: String,
+    models: List<ModelOption>,
+    selected: String,
+    firmwareBootValues: List<String>,
+    missing: ModelFirmwareState,
+    onSelect: (String) -> Unit,
+    onStart: () -> Unit,
+) {
+    val option = models.firstOrNull { it.value == selected } ?: return
+    val label = system.bootOptions.firstOrNull()?.label(language).orEmpty()
+    var menu by remember { mutableStateOf(false) }
+    val bootable = selected in firmwareBootValues
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    if (label.isNotBlank()) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(option.label, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "BIOS/${system.id}/${option.folder}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Box {
+                    TextButton(onClick = { menu = true }) {
+                        Text(option.label + " ▾")
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        models.forEach { choice ->
+                            DropdownMenuItem(
+                                text = { Text(choice.label) },
+                                onClick = {
+                                    menu = false
+                                    onSelect(choice.value)
+                                },
+                                trailingIcon = {
+                                    if (choice.value == selected) {
+                                        Text("✓", color = MaterialTheme.colorScheme.primary)
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            Text(
+                if (missing.ready) {
+                    stringResource(R.string.model_firmware_ready)
+                } else {
+                    stringResource(
+                        R.string.model_firmware_missing,
+                        missing.missingRequired.joinToString(", ") { File(it.file).name },
+                    )
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = if (missing.ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (missing.missingOptional.isNotEmpty()) {
+                Text(
+                    stringResource(
+                        R.string.model_firmware_optional,
+                        missing.missingOptional.joinToString(", ") { File(it.file).name },
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Button(
+                onClick = onStart,
+                enabled = bootable && missing.ready,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.boot_firmware_only))
+            }
+            if (!bootable) {
+                Text(
+                    stringResource(
+                        R.string.boot_firmware_only_hint,
+                        firmwareBootValues.joinToString(" / "),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else if (!missing.ready) {
                 Text(
                     stringResource(R.string.boot_firmware_waiting),
                     style = MaterialTheme.typography.bodySmall,
