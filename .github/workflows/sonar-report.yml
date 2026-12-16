@@ -44,6 +44,6 @@ jobs:
 
       - name: SonarQube Scan
         if: env.SONAR_TOKEN != ''
-        uses: SonarSource/sonarqube-scan-action@v8
+        uses: SonarSource/sonarqube-scan-action@v9
         env:
           SONAR_HOST_URL: https://sonarcloud.io
