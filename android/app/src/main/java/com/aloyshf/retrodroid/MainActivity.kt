@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = Prefs(this)
-        requestedOrientation = prefs.screenOrientation().activityValue
+        requestedOrientation = prefs.screenOrientation().resolve(null)
         // Transparent bars; their icon colour follows the app theme.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),

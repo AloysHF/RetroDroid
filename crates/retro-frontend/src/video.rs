@@ -36,7 +36,7 @@ pub fn reset() {
     state.frames = 0;
 }
 
-/// Size of the most recent frame after rotation.
+/// Size of the most recent frame.
 pub fn output_size() -> (usize, usize) {
     let state = lock(video());
     (state.width, state.height)
@@ -61,7 +61,7 @@ pub fn frame_argb() -> Option<(usize, usize, Vec<u32>)> {
 }
 
 pub unsafe extern "C" fn video_refresh(data: *const c_void, width: u32, height: u32, pitch: usize) {
-    let (format, rotation) = env::pixel_format_and_rotation();
+    let format = env::pixel_format();
     let mut state = lock(video());
 
     // A null pointer means "same frame as before" (dupe frame); keep the
@@ -80,15 +80,7 @@ pub unsafe extern "C" fn video_refresh(data: *const c_void, width: u32, height: 
         return;
     };
     let src = std::slice::from_raw_parts(data as *const u8, len);
-    let (out_w, out_h) = blit::convert_frame(
-        src,
-        width,
-        height,
-        pitch,
-        format,
-        rotation,
-        &mut state.pixels,
-    );
+    let (out_w, out_h) = blit::convert_frame(src, width, height, pitch, format, &mut state.pixels);
     state.width = out_w;
     state.height = out_h;
     state.dirty = true;

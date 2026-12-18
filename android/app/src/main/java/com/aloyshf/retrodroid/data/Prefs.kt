@@ -20,12 +20,6 @@ class Prefs(context: Context) {
         prefs.edit().putString("options_$core", current.toString()).apply()
     }
 
-    fun rotation(system: SystemInfo): Int = prefs.getInt("rotation_${system.id}", 0)
-
-    fun setRotation(systemId: String, rotation: Int) {
-        prefs.edit().putInt("rotation_$systemId", rotation).apply()
-    }
-
     fun scaling(systemId: String): Scaling =
         Scaling.entries.getOrElse(prefs.getInt("scaling_$systemId", 0)) { Scaling.FIT }
 
@@ -114,4 +108,17 @@ enum class ScreenOrientation(val activityValue: Int) {
     SYSTEM(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED),
     PORTRAIT(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT),
     LANDSCAPE(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE),
+    SENSOR(ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR),
+    RECOMMENDED(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED),
+    ;
+
+    /** Orientation to request; `system` is only available while a game runs. */
+    fun resolve(system: SystemInfo?): Int = when (this) {
+        RECOMMENDED -> when (system?.orientation) {
+            "portrait" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            "landscape" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+        else -> activityValue
+    }
 }

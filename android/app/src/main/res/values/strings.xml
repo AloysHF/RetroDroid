@@ -76,12 +76,10 @@
     <string name="core_options">Core options</string>
     <string name="no_core_options">This core has no options.</string>
     <string name="options_live_note">Changes apply immediately.</string>
-    <string name="rotation">Rotation</string>
     <string name="scaling">Scaling</string>
     <string name="scaling_fit">Fit</string>
     <string name="scaling_stretch">Stretch</string>
     <string name="scaling_integer">Integer</string>
-    <string name="settings_rotation_summary">Rotate the game picture</string>
     <string name="settings_scaling_summary">How the game fills the screen</string>
     <string name="state_saved">State saved.</string>
     <string name="state_loaded">State loaded.</string>
@@ -128,10 +126,12 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_orientation">Screen orientation</string>
-    <string name="settings_orientation_summary">Lock the app to portrait or landscape</string>
+    <string name="settings_orientation_summary">Choose the screen orientation for the app and games</string>
     <string name="settings_orientation_system">Follow system</string>
     <string name="settings_orientation_portrait">Portrait</string>
     <string name="settings_orientation_landscape">Landscape</string>
+    <string name="settings_orientation_sensor">Sensor auto-rotate</string>
+    <string name="settings_orientation_recommended">Follow emulator recommendation</string>
     <string name="settings_controls_show">Show on-screen controls</string>
     <string name="settings_controls_show_summary">Draw the virtual pad over the game screen</string>
     <string name="settings_section_general">General</string>

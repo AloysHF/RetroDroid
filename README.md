@@ -124,7 +124,7 @@ there is nothing to pick on every launch:
    listed on its own row with the folder its dumps belong to and whether that
    firmware is present, so pick the model and press **Start firmware**. The
    pause menu offers five save slots with previews, screenshots, embedded
-   settings (theme, orientation, rotation and scaling), core options and exit.
+   settings (theme, orientation and scaling), core options and exit.
    Leaving a game writes an automatic save; the next launch offers to continue
    from it. The back gesture opens the pause menu, and exiting from there
    returns to the game list. While a game is running
