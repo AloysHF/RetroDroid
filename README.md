@@ -129,7 +129,8 @@ there is nothing to pick on every launch:
    from it. The back gesture opens the pause menu, and exiting from there
    returns to the game list. While a game is running
    the status and navigation bars are hidden; swiping from the screen edge
-   shows them temporarily, and leaving the game restores them.
+   shows them temporarily without covering the on-screen controls, and
+   leaving the game restores them.
 
 Games are opened in place from the library. Folders below `ROMS/<system>/` are
 listed before the games of the current folder and open one level at a time, so
