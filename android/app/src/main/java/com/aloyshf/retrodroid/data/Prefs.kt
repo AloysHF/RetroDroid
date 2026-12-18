@@ -74,10 +74,10 @@ class Prefs(context: Context) {
         prefs.edit().putBoolean("auto_update_check", enabled).apply()
     }
 
-    fun hideControlsWithGamepad(): Boolean = prefs.getBoolean("hide_controls_with_gamepad", true)
+    fun showControls(): Boolean = prefs.getBoolean("show_controls", true)
 
-    fun setHideControlsWithGamepad(enabled: Boolean) {
-        prefs.edit().putBoolean("hide_controls_with_gamepad", enabled).apply()
+    fun setShowControls(enabled: Boolean) {
+        prefs.edit().putBoolean("show_controls", enabled).apply()
     }
 
     fun lastUpdateCheck(): Long = prefs.getLong("last_update_check", 0L)
