@@ -15,12 +15,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -529,11 +532,18 @@ fun EmulationScreen(
                 }
             }
 
+            // Keep the controls clear of the system navigation bar even
+            // while it is hidden: it can reappear on an edge swipe, and some
+            // devices keep its area reserved in fullscreen.
+            val navigationBars =
+                Modifier.windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
+
             if (keyboardOpen && !menuOpen) {
                 KeyboardPanel(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
+                        .then(navigationBars)
                         .padding(start = 12.dp, end = 12.dp, bottom = 196.dp),
                 )
             }
@@ -552,6 +562,7 @@ fun EmulationScreen(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
+                        .then(navigationBars)
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
