@@ -538,14 +538,12 @@ fun EmulationScreen(
             }
 
             // The touch overlay steps aside for controls the core draws
-            // itself (declared by its profile) and, unless the user opts
-            // out, once a real controller is plugged in.
+            // itself (declared by its profile) and when the player turned
+            // it off in the settings.
             val coreControls = system.controlsOption.isNotEmpty() &&
                 prefs.option(system.core, system.controlsOption, "disabled")
                     .equals("enabled", ignoreCase = true)
-            if (!failed && !menuOpen && !coreControls &&
-                (!gamepadConnected || !prefs.hideControlsWithGamepad())
-            ) {
+            if (!failed && !menuOpen && !coreControls && prefs.showControls()) {
                 ControlOverlay(
                     preset = system.input,
                     state = pad,

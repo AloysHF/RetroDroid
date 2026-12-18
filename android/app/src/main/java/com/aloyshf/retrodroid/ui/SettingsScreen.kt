@@ -78,7 +78,7 @@ fun SettingsScreen(
     var languageDialog by remember { mutableStateOf(false) }
     var orientation by remember { mutableStateOf(prefs.screenOrientation()) }
     var orientationDialog by remember { mutableStateOf(false) }
-    var hideControlsWithGamepad by remember { mutableStateOf(prefs.hideControlsWithGamepad()) }
+    var showControls by remember { mutableStateOf(prefs.showControls()) }
     var autoUpdateCheck by remember { mutableStateOf(prefs.autoUpdateCheck()) }
     var checkingUpdate by remember { mutableStateOf(false) }
     var updateResult by remember { mutableStateOf<UpdateResult?>(null) }
@@ -284,12 +284,12 @@ fun SettingsScreen(
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
             SettingSwitchRow(
-                title = stringResource(R.string.settings_controls_hide),
-                summary = stringResource(R.string.settings_controls_hide_summary),
-                checked = hideControlsWithGamepad,
+                title = stringResource(R.string.settings_controls_show),
+                summary = stringResource(R.string.settings_controls_show_summary),
+                checked = showControls,
                 onCheckedChange = { enabled ->
-                    hideControlsWithGamepad = enabled
-                    prefs.setHideControlsWithGamepad(enabled)
+                    showControls = enabled
+                    prefs.setShowControls(enabled)
                 },
             )
         }
