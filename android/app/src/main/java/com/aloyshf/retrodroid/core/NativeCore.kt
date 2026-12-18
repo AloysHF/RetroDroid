@@ -24,13 +24,12 @@ object NativeCore {
 
     external fun nativeUnload()
 
-    external fun nativeStart(surface: Surface, rotation: Int): Boolean
+    external fun nativeStart(surface: Surface): Boolean
     external fun nativeStop()
     external fun nativePause(paused: Boolean)
 
     external fun nativeReset(): Boolean
 
-    external fun nativeSetRotation(rotation: Int)
     external fun nativeAvInfo(): IntArray
     external fun nativeOutputSize(): IntArray
 

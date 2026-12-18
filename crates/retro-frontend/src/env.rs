@@ -44,7 +44,6 @@ pub struct EnvState {
     pub keyboard_cb: Option<retro_keyboard_callback>,
     pub av: AvInfo,
     pub shutdown: bool,
-    pub rotation: u16,
     pub language: u32,
 }
 
@@ -61,7 +60,6 @@ impl Default for EnvState {
             keyboard_cb: None,
             av: AvInfo::default(),
             shutdown: false,
-            rotation: 0,
             language: RETRO_LANGUAGE_ENGLISH,
         }
     }
@@ -103,13 +101,8 @@ pub fn set_av_info(info: AvInfo) {
     lock(env()).av = info;
 }
 
-pub fn pixel_format_and_rotation() -> (PixelFormat, u16) {
-    let state = lock(env());
-    (state.pixel_format, state.rotation)
-}
-
-pub fn set_rotation(rotation: u16) {
-    lock(env()).rotation = rotation % 360;
+pub fn pixel_format() -> PixelFormat {
+    lock(env()).pixel_format
 }
 
 pub fn set_language(language: u32) {

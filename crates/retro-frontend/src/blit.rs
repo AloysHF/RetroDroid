@@ -1,29 +1,23 @@
-//! Pixel conversion and rotation for the libretro video callback.
+//! Pixel conversion for the libretro video callback.
 
 use crate::ffi::PixelFormat;
 
-/// Convert one core frame into packed RGB565, rotating it clockwise.
+/// Convert one core frame into packed RGB565.
 ///
 /// `src` is the core frame with `pitch` bytes per row. The destination is
-/// resized to the rotated dimensions; returns `(width, height)` of `dst`.
+/// resized to the frame dimensions; returns `(width, height)` of `dst`.
 pub fn convert_frame(
     src: &[u8],
     width: usize,
     height: usize,
     pitch: usize,
     format: PixelFormat,
-    rotation: u16,
     dst: &mut Vec<u16>,
 ) -> (usize, usize) {
-    let rotation = rotation % 360;
-    let (out_w, out_h) = match rotation {
-        90 | 270 => (height, width),
-        _ => (width, height),
-    };
-    dst.resize(out_w.saturating_mul(out_h), 0);
+    dst.resize(width.saturating_mul(height), 0);
 
     if width == 0 || height == 0 {
-        return (out_w, out_h);
+        return (width, height);
     }
 
     let bpp = format.bytes_per_pixel();
@@ -32,7 +26,7 @@ pub fn convert_frame(
         // Truncated or malformed frame: leave a black screen instead of
         // reading out of bounds.
         dst.fill(0);
-        return (out_w, out_h);
+        return (width, height);
     }
 
     for sy in 0..height {
@@ -55,17 +49,11 @@ pub fn convert_frame(
                 }
             };
 
-            let (dx, dy) = match rotation {
-                90 => (height - 1 - sy, sx),
-                180 => (width - 1 - sx, height - 1 - sy),
-                270 => (sy, width - 1 - sx),
-                _ => (sx, sy),
-            };
-            dst[dy * out_w + dx] = pixel;
+            dst[sy * width + sx] = pixel;
         }
     }
 
-    (out_w, out_h)
+    (width, height)
 }
 
 fn pack_8888(v: u32) -> u16 {
@@ -144,7 +132,7 @@ mod tests {
         let px = 0x00FF_8040u32;
         let src = px.to_ne_bytes();
         let mut out = Vec::new();
-        let (w, h) = convert_frame(&src, 1, 1, 4, PixelFormat::Xrgb8888, 0, &mut out);
+        let (w, h) = convert_frame(&src, 1, 1, 4, PixelFormat::Xrgb8888, &mut out);
         assert_eq!((w, h), (1, 1));
         assert_eq!(out[0], rgb565(0xFF, 0x80, 0x40));
     }
@@ -162,7 +150,7 @@ mod tests {
         }
 
         let mut out = Vec::new();
-        let (w, h) = convert_frame(&padded, 2, 2, 6, PixelFormat::Rgb565, 0, &mut out);
+        let (w, h) = convert_frame(&padded, 2, 2, 6, PixelFormat::Rgb565, &mut out);
         assert_eq!((w, h), (2, 2));
         assert_eq!(
             out,
@@ -176,38 +164,9 @@ mod tests {
     }
 
     #[test]
-    fn rotation_90_maps_corners() {
-        // 2x1 frame: [A, B]
-        let a = rgb565(255, 0, 0);
-        let b = rgb565(0, 0, 255);
-        let mut src = Vec::new();
-        src.extend_from_slice(&a.to_ne_bytes());
-        src.extend_from_slice(&b.to_ne_bytes());
-
-        let mut out = Vec::new();
-        let (w, h) = convert_frame(&src, 2, 1, 4, PixelFormat::Rgb565, 90, &mut out);
-        assert_eq!((w, h), (1, 2));
-        // Clockwise: A ends up at the top, B at the bottom.
-        assert_eq!(out, [a, b]);
-    }
-
-    #[test]
-    fn rotation_180_flips() {
-        let a = rgb565(255, 0, 0);
-        let b = rgb565(0, 255, 0);
-        let mut src = Vec::new();
-        for value in [a, b] {
-            src.extend_from_slice(&value.to_ne_bytes());
-        }
-        let mut out = Vec::new();
-        convert_frame(&src, 2, 1, 4, PixelFormat::Rgb565, 180, &mut out);
-        assert_eq!(out, [b, a]);
-    }
-
-    #[test]
     fn truncated_frame_is_black() {
         let mut out = Vec::new();
-        let (w, h) = convert_frame(&[0u8; 4], 4, 4, 8, PixelFormat::Rgb565, 0, &mut out);
+        let (w, h) = convert_frame(&[0u8; 4], 4, 4, 8, PixelFormat::Rgb565, &mut out);
         assert_eq!((w, h), (4, 4));
         assert!(out.iter().all(|&p| p == 0));
     }

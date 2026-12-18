@@ -51,6 +51,7 @@ import com.aloyshf.retrodroid.data.ScreenOrientation
 import com.aloyshf.retrodroid.data.ThemeMode
 import com.aloyshf.retrodroid.data.UpdateChecker
 import com.aloyshf.retrodroid.data.UpdateInfo
+import com.aloyshf.retrodroid.model.SystemInfo
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,10 +64,9 @@ fun SettingsScreen(
     onBack: () -> Unit,
     embedded: Boolean = false,
     inGame: Boolean = false,
-    rotation: Int = 0,
-    onRotationChange: ((Int) -> Unit)? = null,
     scaling: Scaling = Scaling.FIT,
     onScalingChange: ((Scaling) -> Unit)? = null,
+    orientationSystem: SystemInfo? = null,
 ) {
     val context = LocalContext.current
     val prefs = remember { Prefs(context) }
@@ -201,7 +201,7 @@ fun SettingsScreen(
             onSelect = { option ->
                 orientation = option
                 prefs.setScreenOrientation(option)
-                context.findActivity()?.requestedOrientation = option.activityValue
+                context.findActivity()?.requestedOrientation = option.resolve(orientationSystem)
                 orientationDialog = false
             },
             onDismiss = { orientationDialog = false },
@@ -239,18 +239,6 @@ fun SettingsScreen(
         }
 
         SettingsSection(stringResource(R.string.settings_section_display)) {
-            if (inGame && onRotationChange != null) {
-                SettingRow(
-                    title = stringResource(R.string.rotation),
-                    summary = stringResource(R.string.settings_rotation_summary),
-                    value = "$rotation°",
-                    onClick = { onRotationChange((rotation + 90) % 360) },
-                )
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
             if (inGame && onScalingChange != null) {
                 SettingRow(
                     title = stringResource(R.string.scaling),
@@ -548,6 +536,8 @@ private fun orientationLabel(orientation: ScreenOrientation): Int = when (orient
     ScreenOrientation.SYSTEM -> R.string.settings_orientation_system
     ScreenOrientation.PORTRAIT -> R.string.settings_orientation_portrait
     ScreenOrientation.LANDSCAPE -> R.string.settings_orientation_landscape
+    ScreenOrientation.SENSOR -> R.string.settings_orientation_sensor
+    ScreenOrientation.RECOMMENDED -> R.string.settings_orientation_recommended
 }
 
 private fun scalingLabel(scaling: Scaling): Int = when (scaling) {

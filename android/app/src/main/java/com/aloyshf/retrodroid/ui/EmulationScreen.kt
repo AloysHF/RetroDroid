@@ -103,7 +103,6 @@ fun EmulationScreen(
     val focus = remember { FocusRequester() }
     val view = LocalView.current
 
-    var rotation by remember { mutableIntStateOf(prefs.rotation(system)) }
     var scaling by remember { mutableStateOf(prefs.scaling(system.id)) }
     var menuOpen by remember { mutableStateOf(false) }
     var pausePage by remember { mutableStateOf(PausePage.MAIN) }
@@ -171,7 +170,7 @@ fun EmulationScreen(
     LaunchedEffect(loaded, surface, started, resumePrompt) {
         val current = surface ?: return@LaunchedEffect
         if (!loaded || started || resumePrompt) return@LaunchedEffect
-        if (!NativeCore.nativeStart(current, rotation)) {
+        if (!NativeCore.nativeStart(current)) {
             message = loadFailedMessage
             return@LaunchedEffect
         }
@@ -272,6 +271,15 @@ fun EmulationScreen(
         activity?.let {
             WindowCompat.getInsetsController(it.window, view)
                 .hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    // A game screen may request the orientation its core recommends; menus
+    // and the rest of the app fall back to the global preference again.
+    DisposableEffect(activity, system) {
+        activity?.requestedOrientation = prefs.screenOrientation().resolve(system)
+        onDispose {
+            activity?.requestedOrientation = prefs.screenOrientation().resolve(null)
         }
     }
 
@@ -387,12 +395,6 @@ fun EmulationScreen(
         if (!ok) message = loadStateFailedMessage
     }
 
-    fun updateRotation(next: Int) {
-        rotation = next
-        prefs.setRotation(system.id, next)
-        NativeCore.nativeSetRotation(next)
-    }
-
     fun updateScaling(next: Scaling) {
         scaling = next
         prefs.setScaling(system.id, next)
@@ -454,9 +456,8 @@ fun EmulationScreen(
             },
     ) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            val swapped = rotation == 90 || rotation == 270
-            val baseWidth = max(1, if (swapped) video.getOrElse(1) { 240 } else video.getOrElse(0) { 320 })
-            val baseHeight = max(1, if (swapped) video.getOrElse(0) { 320 } else video.getOrElse(1) { 240 })
+            val baseWidth = max(1, video.getOrElse(0) { 320 })
+            val baseHeight = max(1, video.getOrElse(1) { 240 })
 
             val videoModifier = when (scaling) {
                 Scaling.STRETCH -> Modifier.fillMaxSize()
@@ -489,16 +490,16 @@ fun EmulationScreen(
             // its own controls below the guest screen.
             if (started && !menuOpen && !optionsOpen && !resumePrompt) {
                 Box(
-                    modifier = videoModifier.pointerInput(rotation) {
+                    modifier = videoModifier.pointerInput(Unit) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             down.consume()
-                            sendPointer(down.position, size, rotation, true)
+                            sendPointer(down.position, size, true)
                             while (true) {
                                 val event = awaitPointerEvent()
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                 change.consume()
-                                sendPointer(change.position, size, rotation, change.pressed)
+                                sendPointer(change.position, size, change.pressed)
                                 if (!change.pressed) break
                             }
                         }
@@ -588,10 +589,9 @@ fun EmulationScreen(
                         onBack = { pausePage = PausePage.MAIN },
                         embedded = true,
                         inGame = true,
-                        rotation = rotation,
-                        onRotationChange = { updateRotation(it) },
                         scaling = scaling,
                         onScalingChange = { updateScaling(it) },
+                        orientationSystem = system,
                     )
                 },
             )
@@ -643,21 +643,12 @@ fun EmulationScreen(
     }
 }
 
-/**
- * Forward a touch inside the presented frame to the core. The frame was
- * rotated clockwise for display, so undo that rotation before normalising.
- */
-private fun sendPointer(position: Offset, area: IntSize, rotation: Int, pressed: Boolean) {
+/** Forward a touch inside the presented frame to the core. */
+private fun sendPointer(position: Offset, area: IntSize, pressed: Boolean) {
     if (area.width <= 0 || area.height <= 0) return
-    val u = position.x / area.width
-    val v = position.y / area.height
-    val (x, y) = when (rotation) {
-        90 -> v to 1f - u
-        180 -> 1f - u to 1f - v
-        270 -> 1f - v to u
-        else -> u to v
-    }
-    NativeCore.nativeSetPointer(x.coerceIn(0f, 1f), y.coerceIn(0f, 1f), pressed)
+    val x = (position.x / area.width).coerceIn(0f, 1f)
+    val y = (position.y / area.height).coerceIn(0f, 1f)
+    NativeCore.nativeSetPointer(x, y, pressed)
 }
 
 @Composable

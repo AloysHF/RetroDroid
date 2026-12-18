@@ -34,15 +34,6 @@ fn read_string(env: &mut Env<'_>, value: &JString<'_>) -> Result<String, String>
         .map_err(|error| format!("Invalid string argument: {error}"))
 }
 
-fn normalize_rotation(rotation: i32) -> u16 {
-    match rotation.rem_euclid(360) {
-        90 => 90,
-        180 => 180,
-        270 => 270,
-        _ => 0,
-    }
-}
-
 fn guard<T>(fallback: T, body: impl FnOnce() -> Result<T, String>) -> T {
     match std::panic::catch_unwind(AssertUnwindSafe(body)) {
         Ok(Ok(value)) => value,
@@ -135,11 +126,9 @@ pub extern "system" fn Java_com_aloyshf_retrodroid_core_NativeCore_nativeStart<'
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,
     surface: JObject<'local>,
-    rotation: jint,
 ) -> jboolean {
     with_env(&mut env, |env| {
         guard(JNI_FALSE, || {
-            env::set_rotation(normalize_rotation(rotation));
             let raw_env: *mut c_void = env.get_raw().cast();
             let window = unsafe { window::from_surface(raw_env, surface.as_raw().cast()) };
             if window == 0 {
@@ -180,15 +169,6 @@ pub extern "system" fn Java_com_aloyshf_retrodroid_core_NativeCore_nativeReset(
         session::reset()?;
         Ok(JNI_TRUE)
     })
-}
-
-#[no_mangle]
-pub extern "system" fn Java_com_aloyshf_retrodroid_core_NativeCore_nativeSetRotation(
-    _env: EnvUnowned,
-    _class: JClass,
-    rotation: jint,
-) {
-    env::set_rotation(normalize_rotation(rotation));
 }
 
 #[no_mangle]

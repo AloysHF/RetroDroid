@@ -76,12 +76,10 @@
     <string name="core_options">核心设置</string>
     <string name="no_core_options">此核心没有可配置项。</string>
     <string name="options_live_note">修改立即生效。</string>
-    <string name="rotation">画面旋转</string>
     <string name="scaling">画面缩放</string>
     <string name="scaling_fit">适应</string>
     <string name="scaling_stretch">拉伸</string>
     <string name="scaling_integer">整数倍</string>
-    <string name="settings_rotation_summary">旋转游戏画面</string>
     <string name="settings_scaling_summary">游戏画面在屏幕上的填充方式</string>
     <string name="state_saved">已存档。</string>
     <string name="state_loaded">已读档。</string>
@@ -128,10 +126,12 @@
     <string name="settings_theme_dark">深色</string>
     <string name="settings_theme_light">浅色</string>
     <string name="settings_orientation">屏幕方向</string>
-    <string name="settings_orientation_summary">将应用锁定为竖屏或横屏</string>
+    <string name="settings_orientation_summary">选择应用与游戏画面的屏幕方向</string>
     <string name="settings_orientation_system">跟随系统</string>
     <string name="settings_orientation_portrait">竖屏</string>
     <string name="settings_orientation_landscape">横屏</string>
+    <string name="settings_orientation_sensor">传感器自动旋转</string>
+    <string name="settings_orientation_recommended">跟随模拟器推荐</string>
     <string name="settings_controls_show">显示屏幕按键</string>
     <string name="settings_controls_show_summary">在游戏画面上显示虚拟按键</string>
     <string name="settings_section_general">通用</string>
