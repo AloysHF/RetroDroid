@@ -553,7 +553,7 @@ fun EmulationScreen(
             // it off in the settings.
             val coreControls = system.controlsOption.isNotEmpty() &&
                 prefs.option(system.core, system.controlsOption, system.controlsDefault)
-                    .equals(system.controlsValue, ignoreCase = true)
+                    .equals("enabled", ignoreCase = true)
             if (!failed && !menuOpen && !coreControls && prefs.showControls()) {
                 ControlOverlay(
                     preset = system.input,

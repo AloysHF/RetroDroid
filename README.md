@@ -99,8 +99,10 @@ there is nothing to pick on every launch:
 └── BIOS/
     ├── bbk/
     │   ├── 4980/           8.BIN, E.BIN
-    │   ├── 4988/           8.BIN, E.BIN (optional model)
-    │   └── 7980/           syscode.bin, nand.bin (optional)
+    │   ├── 4988/           8.BIN, E.BIN
+    │   ├── 7980/           syscode.bin, nand.bin (optional)
+    │   ├── 9588/           nand.bin
+    │   └── 9388/           nand.bin
     ├── coolbar/            coolbaremu_orientation.csv (optional)
     └── wqx/
         ├── nc1020/         obj_lu.bin, nc1020.fls
@@ -114,8 +116,8 @@ there is nothing to pick on every launch:
    The folder tree is created automatically; drop game files into the
    subfolder of their system.
 2. Firmware and support files live in `BIOS/<system>/`, with one subfolder per
-   model on systems whose core loads model-specific files (BBK 4980/4988/7980,
-   the WQX models). Coolbar's optional orientation profile goes directly in
+   model on systems whose core loads model-specific files (BBK
+   4980/4988/7980/9588/9388, the WQX models). Coolbar's optional orientation profile goes directly in
    `BIOS/coolbar/`. File and folder names are case-sensitive. The game list
    shows the exact paths a system still needs; matching files are copied into
    the shared private system root on refresh, where every core reads
@@ -126,11 +128,13 @@ there is nothing to pick on every launch:
    firmware is present, so pick the model and press **Start firmware**. On the
    BBK game list, the model card has a **Start BIOS only** button that boots the
    selected model's firmware from `BIOS/bbk/<model>/` without a game card:
-   4980 and 4988 open the built-in dictionary UI, and 7980 boots `syscode.bin`.
-   The game list below stays available for `.gam` games. While a WQX or BBK
+   4980 and 4988 open the built-in dictionary UI, 7980 boots `syscode.bin`, and
+   9588/9388 boot their `nand.bin`. `.gam` games are available on 4980/4988;
+   selecting another model hides the game list with a hint. While a WQX or BBK
    core presents the full device shell it draws its own on-screen keys, so the
-   app's virtual pad is hidden; switch the display mode core option to `lcd`
-   for the bare screen, where the app pad is shown again. The
+   app's virtual pad is hidden; set the `wqxemu_device_shell` /
+   `bbkemu_device_shell` core option to `disabled` for the bare screen, where
+   the app pad is shown again. The
    pause menu offers five save slots with previews, screenshots, embedded
    settings (theme, orientation and scaling), core options and exit.
    Leaving a game writes an automatic save; the next launch offers to continue

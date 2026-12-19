@@ -58,7 +58,7 @@
     <string name="firmware_failed">固件导入失败。</string>
     <string name="boot_firmware">启动固件</string>
     <string name="boot_firmware_only">仅 BIOS 启动</string>
-    <string name="boot_firmware_only_hint">%1$s 支持无游戏启动，在上方选择该机型即可。</string>
+    <string name="boot_games_model_hint">当前机型仅支持仅 BIOS 启动；运行游戏请切换到 %1$s 机型。</string>
     <string name="boot_firmware_waiting">请先导入上面的固件文件。</string>
     <string name="model_firmware_ready">固件就绪</string>
     <string name="model_firmware_missing">缺少固件：%1$s</string>
@@ -192,7 +192,7 @@
     <string name="help_section_firmware_only">仅固件系统</string>
     <string name="help_firmware_only_body">这些系统没有游戏文件：复制目标机型的转储文件，在系统页面选择对应机型，然后点「启动固件」。</string>
     <string name="help_section_playing">游戏操作</string>
-    <string name="help_playing_body">点按游戏即可开始。按返回键打开暂停菜单：可用带预览的五个存档位存读档、截图、不离开游戏直接修改设置、重置、打开核心设置和退出。离开游戏时会自动存档，下次启动可直接继续。屏幕按键对应原机按键；词典类系统在整机外壳模式下显示完整键盘。</string>
+    <string name="help_playing_body">点按游戏即可开始。按返回键打开暂停菜单：可用带预览的五个存档位存读档、截图、不离开游戏直接修改设置、重置、打开核心设置和退出。离开游戏时会自动存档，下次启动可直接继续。屏幕按键对应原机按键；词典类系统在整机外壳模式下显示完整键盘（将整机外壳选项设为 disabled 可切回纯 LCD 并使用 App 手柄）。BBK 的 .gam 游戏仅 4980/4988 机型可用，其余机型仅支持仅 BIOS 启动。</string>
     <string name="help_section_trouble">常见问题</string>
     <string name="help_trouble_game">游戏没有出现：检查扩展名，确认放在正确的 ROMS/&lt;system&gt; 目录，然后点「刷新」。</string>
     <string name="help_trouble_firmware">未识别固件：逐字核对文件名与目录拼写，然后点「刷新」或重启应用。</string>

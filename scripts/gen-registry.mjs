@@ -54,15 +54,12 @@ function normalize(profile) {
       })),
     input: profile.input?.preset ?? "dpad-ab-select",
     // Only emitted when a core draws its own on-screen controls, so the
-    // registry stays compact and the field stays opt-in. `controlsValue` is
-    // the option value that enables core-drawn controls (default `enabled`)
-    // and `controlsDefault` is the option's own default (default `disabled`).
+    // registry stays compact and the field stays opt-in. The enabled value is
+    // always `enabled` and `controlsDefault` is the option's own default when
+    // nothing is stored yet (default `disabled`).
     ...(profile.input?.self_drawn_controls_option
       ? {
           controlsOption: profile.input.self_drawn_controls_option,
-          ...(profile.input.self_drawn_controls_value
-            ? { controlsValue: profile.input.self_drawn_controls_value }
-            : {}),
           ...(profile.input.self_drawn_controls_default
             ? { controlsDefault: profile.input.self_drawn_controls_default }
             : {}),
@@ -74,9 +71,10 @@ function normalize(profile) {
       key: option.key,
       label: hint(option.label),
       values: option.values ?? [],
-      // Only emitted when a game system also boots some models firmware-only.
-      ...(Array.isArray(option.no_game_values) && option.no_game_values.length > 0
-        ? { noGameValues: option.no_game_values }
+      // Only emitted when some models can load game content while the others
+      // are firmware-only.
+      ...(Array.isArray(option.game_values) && option.game_values.length > 0
+        ? { gameValues: option.game_values }
         : {}),
     })),
     notes: hint(profile.notes),

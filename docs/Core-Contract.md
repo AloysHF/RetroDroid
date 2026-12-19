@@ -18,12 +18,14 @@ without per-app patches.
   `need_fullpath = false` and `no_game = true` in its profile. RetroDroid calls
   `retro_load_game(NULL)` and the core boots its firmware from the system
   directory. Such a core must not reject a null `retro_game_info`.
-- A game system may also support firmware-only boot for some or all models by
-  listing those model values in a `boot_options` entry's `no_game_values` (for
-  example all three BBK models 4980/4988/7980). For those values RetroDroid
-  calls `retro_load_game(NULL)` from the game list, while unlisted models still
-  boot games normally. The core reads its selected model option before deciding
-  what the null content means.
+- A game system may also support firmware-only boot: when it declares a
+  `boot_options` entry (for example the five BBK models 4980/4988/7980/9588/9388),
+  every model value can be booted without content via the model card's
+  **Start BIOS only** button, which calls `retro_load_game(NULL)`. An optional
+  `game_values` list on that entry names the model values that can additionally
+  load game content (for example `4980`/`4988` for `.gam`); the game list is
+  only offered for those values. The core reads its selected model option
+  before deciding what the null content means.
 - `valid_extensions` must be a `|`-separated list of lowercase extensions
   without dots. RetroDroid uses it to decide which system a game belongs to.
   A firmware-only system leaves it empty.
@@ -183,13 +185,12 @@ generate the system registry; nothing else is hard-coded in the app.
 | `display_name` | Bilingual names. |
 | `supported_extensions` | Superset of the core's `valid_extensions`; used for ROM discovery only. Empty for firmware-only systems. |
 | `no_game` | `true` when the core boots without content (`retro_load_game(NULL)`); RetroDroid then lists every model from `boot_options` instead of a game list, each row showing the `BIOS/<system>/` folder of its dumps and whether that firmware is present, followed by a **Start firmware** button. |
-| `boot_options` | Model choices shown before boot: `[{ "key": "wqxemu_model", "label": { "en": "...", "zh": "..." }, "values": ["nc1020", "..."], "no_game_values": ["4980", "4988", "7980"] }]`. The first value is the default; the selection is stored as the core option `key`. Each value also selects the firmware in `firmware` whose folder matches it. `no_game_values` is optional and only meaningful on a game system: a listed value enables the model card's **Start BIOS only** button above the game list (for example all BBK models), booting with `retro_load_game(NULL)`; other values keep the game list. The generated registry carries it as `noGameValues`. |
+| `boot_options` | Model choices shown before boot: `[{ "key": "bbkemu_model", "label": { "en": "...", "zh": "..." }, "values": ["4980", "..."], "game_values": ["4980", "4988"] }]`. The first value is the default; the selection is stored as the core option `key`. Each value also selects the firmware in `firmware` whose folder matches it. Every listed model value supports firmware-only boot (`retro_load_game(NULL)`), offered by the model card's **Start BIOS only** button. `game_values` is optional and only meaningful on a game system: when present, only those model values keep the `.gam` game list; other models show a hint and only start firmware. The generated registry carries it as `gameValues`. |
 | `save_state_format` | Version written into save-state envelopes; must match the core. |
 | `firmware` | Files the core reads from the system directory, relative to the shared system root: `[{ "file": "wqxemu/nc1020/obj_lu.bin", "required": true, "hint": { "en": "...", "zh": "..." } }]`. RetroDroid shows the same path below `BIOS/<system>/` with the leading core folder hidden. `required: false` marks an optional support file (for example `coolbaremu/coolbaremu_orientation.csv`): it is copied when present and never blocks loading. `optional: true` narrows that to a single model: the core reads the dump when it exists but boots without it (for example `wqxemu/nc3000/nc3000.nand0`), so a model with only its optional dumps missing stays startable and RetroDroid shows them as a warning instead of an error. |
 | `input.preset` | Frontend layout id: `dpad-ab-select`, `dpad-abcd-select`, `dpad-ab-lr-select`, `qwerty`. |
-| `input.self_drawn_controls_option` | Optional core option key that toggles controls the core draws inside the presented frame (for example a phone keypad below the guest screen, or the device shell's own keys). While the option's effective value is `self_drawn_controls_value` (default `enabled`), RetroDroid hides its own on-screen pad and forwards touches through `RETRO_DEVICE_POINTER` (see 1.8). |
-| `input.self_drawn_controls_value` | Optional value of `self_drawn_controls_option` that means the core draws its controls. Default `enabled`; for a display-mode option that draws a full device shell this is `device`. The registry carries it as `controlsValue`. |
-| `input.self_drawn_controls_default` | Optional default value used when the option has not been stored yet. Default `disabled`; for a device-shell display option whose core default is the shell this is `device`. The registry carries it as `controlsDefault`. |
+| `input.self_drawn_controls_option` | Optional core option key that enables controls the core draws inside the presented frame (for example a phone keypad below the guest screen, or the device shell's own keys). While the option's value is `enabled`, RetroDroid hides its own on-screen pad and forwards touches through `RETRO_DEVICE_POINTER` (see 1.8). |
+| `input.self_drawn_controls_default` | Optional default value used when the option has not been stored yet. Default `disabled`; for a device-shell option whose core default is the full shell this is `enabled`. The registry carries it as `controlsDefault`. |
 | `video.orientation` | Preferred emulation orientation: `landscape` or `portrait`. |
 
 ## 4. Reference implementation

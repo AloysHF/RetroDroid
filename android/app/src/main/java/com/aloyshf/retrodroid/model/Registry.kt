@@ -40,11 +40,13 @@ data class BootOption(
     val labelEn: String,
     val labelZh: String,
     val values: List<String>,
-    /** Values that boot the firmware without content even on a game system. */
-    val noGameValues: List<String> = emptyList(),
+    /** Values that can load game content; empty means every value can. */
+    val gameValues: List<String> = emptyList(),
 ) {
     fun label(language: String): String =
         if (language.startsWith("zh")) labelZh.ifBlank { labelEn } else labelEn
+
+    fun supportsGames(value: String): Boolean = gameValues.isEmpty() || value in gameValues
 }
 
 data class SystemInfo(
@@ -59,10 +61,9 @@ data class SystemInfo(
     val firmware: List<FirmwareFile>,
     val input: String,
     /** Core option that toggles controls the core draws itself; when its
-     * stored value is [controlsValue] the app hides its own touch overlay.
+     * stored value is `enabled` the app hides its own touch overlay.
      * Empty for cores without one. */
     val controlsOption: String = "",
-    val controlsValue: String = "enabled",
     val controlsDefault: String = "disabled",
     val orientation: String,
     val noGame: Boolean,
@@ -150,10 +151,10 @@ object Registry {
                     }
                 }
                 if (values.isEmpty()) continue
-                val noGameValues = mutableListOf<String>()
-                entry.optJSONArray("noGameValues")?.let { choices ->
+                val gameValues = mutableListOf<String>()
+                entry.optJSONArray("gameValues")?.let { choices ->
                     for (choice in 0 until choices.length()) {
-                        noGameValues += choices.optString(choice)
+                        gameValues += choices.optString(choice)
                     }
                 }
                 bootOptions += BootOption(
@@ -161,7 +162,7 @@ object Registry {
                     labelEn = label?.optString("en").orEmpty(),
                     labelZh = label?.optString("zh").orEmpty(),
                     values = values,
-                    noGameValues = noGameValues,
+                    gameValues = gameValues,
                 )
             }
         }
@@ -179,7 +180,6 @@ object Registry {
             firmware = firmware,
             input = item.optString("input", "dpad-ab-select"),
             controlsOption = item.optString("controlsOption"),
-            controlsValue = item.optString("controlsValue").ifEmpty { "enabled" },
             controlsDefault = item.optString("controlsDefault").ifEmpty { "disabled" },
             orientation = item.optString("orientation", "landscape"),
             noGame = item.optBoolean("noGame", false),
