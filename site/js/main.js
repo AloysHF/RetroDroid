@@ -64,8 +64,8 @@
       descEn: 'ZMAEE feature-phone applets — unpacked .app files load with their companion resources, with an RGB565 portrait screen and keypad mapping.' },
     { id: 'jra', icon: 'assets/systems/logo_jra.webp', nameZh: 'JRA（MTK Apple）', nameEn: 'JRA (MTK Apple)', core: 'jraemu', lic: 'bsd',
       subZh: '联发科 apple/JRA 功能机应用', subEn: 'MediaTek apple/JRA feature-phone apps',
-      descZh: '联发科 apple/JRA 平台的功能机应用，.jra 与 .zip 包直接加载，还原竖屏画面与手机键盘（核心运行时仍在开发中）。',
-      descEn: 'MediaTek apple/JRA feature-phone applications — .jra and .zip packages load with a portrait screen and phone keypad mapping; the core runtime is still experimental.' }
+      descZh: '联发科 apple/JRA 平台的功能机应用，.jra 与 .zip 包直接加载，还原竖屏画面与手机键盘。',
+      descEn: 'MediaTek apple/JRA feature-phone applications — .jra and .zip packages load with a portrait screen and phone keypad mapping.' }
   ];
 
   var LICENSES = [

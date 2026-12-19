@@ -156,8 +156,7 @@ a large library stays browsable; the back arrow and the back gesture step out
 of a folder one level. For disc-based systems keep the `.cue` sheet next to its
 tracks (`ROMS/playdia/game.cue` and `ROMS/playdia/game.bin`). ZMAEE applets
 need their companion resource folders next to the unpacked `.app` under
-`ROMS/zmaee/`. JRA runs `.jra` packages (or `.zip` archives) in place; the
-bundled core is experimental and does not boot the native runtime yet.
+`ROMS/zmaee/`. JRA runs `.jra` packages (or `.zip` archives) in place.
 
 ### Launching from a front-end
 
