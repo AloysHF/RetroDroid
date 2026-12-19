@@ -54,6 +54,7 @@ import com.aloyshf.retrodroid.ui.LibrarySetupScreen
 import com.aloyshf.retrodroid.ui.OnResume
 import com.aloyshf.retrodroid.ui.RetroDroidTheme
 import com.aloyshf.retrodroid.ui.SettingsScreen
+import com.aloyshf.retrodroid.ui.SystemScreen
 import com.aloyshf.retrodroid.ui.UpdateAvailableDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -121,10 +122,19 @@ sealed interface Screen {
     /** Help returns to the screen it was opened from. */
     data class Help(val fromSettings: Boolean = false) : Screen
 
+    /** Model page of [system] (WQX, BBK), choosing the model and booting firmware. */
+    data class System(val system: SystemInfo) : Screen
+
     /** Games of [system], browsed in [folder] (relative to ROMS/<system>, "" is the top). */
     data class Games(val system: SystemInfo, val folder: String = "") : Screen
 
-    data class Play(val system: SystemInfo, val game: RomEntry?, val folder: String = "") : Screen
+    /** [fromSystem] marks a firmware-only boot that returns to the model page on exit. */
+    data class Play(
+        val system: SystemInfo,
+        val game: RomEntry?,
+        val folder: String = "",
+        val fromSystem: Boolean = false,
+    ) : Screen
 }
 
 @Composable
@@ -218,7 +228,9 @@ private fun App(
             systems = systems,
             access = access,
             onRequestAccess = { skipped = false },
-            onOpenSystem = { screen = Screen.Games(it) },
+            onOpenSystem = {
+                screen = if (it.models().isNotEmpty()) Screen.System(it) else Screen.Games(it)
+            },
             onOpenHelp = { screen = Screen.Help() },
             onOpenSettings = { screen = Screen.Settings },
         )
@@ -240,11 +252,26 @@ private fun App(
             onBack = { screen = if (current.fromSettings) Screen.Settings else Screen.Home },
         )
 
+        is Screen.System -> SystemScreen(
+            system = current.system,
+            onOpenGames = { screen = Screen.Games(current.system) },
+            onStartFirmware = { screen = Screen.Play(current.system, null, fromSystem = true) },
+            onBack = { screen = Screen.Home },
+        )
+
         is Screen.Games -> GameListScreen(
             system = current.system,
             folder = current.folder,
             onFolder = { folder -> screen = current.copy(folder = folder) },
-            onBack = { screen = Screen.Home },
+            onBack = {
+                // A model-based system opens its game list as a picker from the
+                // model page; otherwise the game list sits directly under home.
+                screen = if (current.system.models().isNotEmpty()) {
+                    Screen.System(current.system)
+                } else {
+                    Screen.Home
+                }
+            },
             onPlay = { game -> screen = Screen.Play(current.system, game, current.folder) },
         )
 
@@ -261,6 +288,8 @@ private fun App(
                         // Launched by a front-end: leave, and the system
                         // returns to the calling app.
                         (context as? Activity)?.finish()
+                    } else if (current.fromSystem) {
+                        screen = Screen.System(current.system)
                     } else {
                         screen = Screen.Games(current.system, current.folder)
                     }

@@ -123,14 +123,16 @@ there is nothing to pick on every launch:
    the shared private system root on refresh, where every core reads
    `<system>/<core>/…` (for example `bbkemu/4980/8.BIN`). Only systems with
    support files get a `BIOS/<system>/` folder.
-3. Select a game to start it. WQX has no game content: every supported model is
-   listed on its own row with the folder its dumps belong to and whether that
-   firmware is present, so pick the model and press **Start firmware**. On the
-   BBK game list, the model card has a **Start BIOS only** button that boots the
-   selected model's firmware from `BIOS/bbk/<model>/` without a game card:
-   4980 and 4988 open the built-in dictionary UI, 7980 boots `syscode.bin`, and
-   9588/9388 boot their `nand.bin`. `.gam` games are available on 4980/4988;
-   selecting another model hides the game list with a hint. While a WQX or BBK
+3. Systems with machine models (WQX and BBK) open a model page: every supported
+   model is listed on its own row with the folder its dumps belong to and
+   whether that firmware is present, so pick the model and press **Start
+   firmware**. This boots the selected model's firmware without content: WQX
+   runs its dictionary firmware, and BBK boots from `BIOS/bbk/<model>/` without
+   a game card (4980 and 4988 open the built-in dictionary UI, 7980 boots
+   `syscode.bin`, and 9588/9388 boot their `nand.bin`). Models that can also
+   load games (BBK 4980/4988, `.gam`) carry a **Select game** arrow on the right
+   of their row that opens the game picker; the other models show a hint and
+   only start firmware. While a WQX or BBK
    core presents the full device shell it draws its own on-screen keys, so the
    app's virtual pad is hidden; set the `wqxemu_device_shell` /
    `bbkemu_device_shell` core option to `disabled` for the bare screen, where
