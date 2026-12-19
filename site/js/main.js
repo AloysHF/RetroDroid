@@ -35,7 +35,7 @@
       descZh: '万代 1994 年的 FMV 光盘主机，动画互动电影与教育游戏随 .cue 直接加载。',
       descEn: "Bandai's 1994 FMV console — interactive anime titles load straight from .cue sheets." },
     { id: 'bbk', icon: 'assets/systems/logo_bbk.webp', nameZh: '步步高电子词典', nameEn: 'BBK Dictionary', core: 'bbkemu', lic: 'gpl',
-      subZh: 'a4980 / a4988 机型', subEn: 'a4980 / a4988 models',
+      subZh: '4980 / 4988 / 7980 / 9588 / 9388 机型', subEn: '4980 / 4988 / 7980 / 9588 / 9388 models',
       descZh: '一代人的课堂记忆：步步高电子词典上的学习游戏与隐藏彩蛋。',
       descEn: 'A classroom memory for a generation — study games and easter eggs on BBK dictionaries.' },
     { id: 'lavax', icon: 'assets/systems/logo_lavax.webp', nameZh: 'LavaX', nameEn: 'LavaX', core: 'lavax', lic: 'gpl',

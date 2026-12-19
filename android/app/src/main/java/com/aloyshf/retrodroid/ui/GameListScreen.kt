@@ -110,6 +110,7 @@ fun GameListScreen(
     var refreshKey by remember { mutableIntStateOf(0) }
     var firmwareVersion by remember { mutableIntStateOf(0) }
     val models = remember(system) { system.models() }
+    val bootOption = remember(system) { system.bootOptions.firstOrNull() }
     var model by remember(system.id) {
         mutableStateOf(
             // Ignore a stored value the profile no longer offers so the panel
@@ -197,6 +198,7 @@ fun GameListScreen(
         }
     }
     val missingFirmware = missingByModel[model]?.missingRequired.orEmpty()
+    val gamesSupported = bootOption?.supportsGames(model) ?: true
 
     // The home screen already names the absolute library root, so the bar only
     // needs the short path — an absolute one gets ellipsized before the folder
@@ -305,63 +307,91 @@ fun GameListScreen(
                     )
                 }
             } else {
-                BrowseControls(
-                    query = query,
-                    onQueryChange = { query = it },
-                    sort = sort,
-                    onSortChange = { option ->
-                        sort = option
-                        prefs.setGameSort(option)
-                    },
-                )
-                when {
-                    scanning -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator()
-                            Spacer(Modifier.height(12.dp))
-                            Text(stringResource(R.string.scanning), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-
-                    games.isEmpty() -> EmptyState(
-                        text = if (!hasAccess) {
-                            stringResource(R.string.library_denied, Library.root().absolutePath)
-                        } else {
-                            stringResource(R.string.roms_hint, Library.romDir(system.id).absolutePath)
+                if (models.isNotEmpty()) {
+                    FirmwareBootCard(
+                        system = system,
+                        language = language,
+                        models = models,
+                        selected = model,
+                        missing = missingByModel[model] ?: ModelFirmwareState(),
+                        onSelect = { value ->
+                            system.bootOptions.firstOrNull()?.key?.let { key ->
+                                prefs.setOption(system.core, key, value)
+                            }
+                            model = value
                         },
-                        action = stringResource(R.string.refresh),
-                        onAction = { refreshKey++ },
+                        onStart = { onPlay(null) },
                     )
+                }
+                if (!gamesSupported) {
+                    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            stringResource(
+                                R.string.boot_games_model_hint,
+                                bootOption.gameValues.joinToString(" / "),
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    BrowseControls(
+                        query = query,
+                        onQueryChange = { query = it },
+                        sort = sort,
+                        onSortChange = { option ->
+                            sort = option
+                            prefs.setGameSort(option)
+                        },
+                    )
+                    when {
+                        scanning -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                CircularProgressIndicator()
+                                Spacer(Modifier.height(12.dp))
+                                Text(stringResource(R.string.scanning), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
 
-                    searching && visibleGames.isEmpty() -> EmptyState(
-                        text = stringResource(R.string.no_search_results, trimmedQuery),
-                        action = stringResource(R.string.cancel),
-                        onAction = { query = "" },
-                    )
+                        games.isEmpty() -> EmptyState(
+                            text = if (!hasAccess) {
+                                stringResource(R.string.library_denied, Library.root().absolutePath)
+                            } else {
+                                stringResource(R.string.roms_hint, Library.romDir(system.id).absolutePath)
+                            },
+                            action = stringResource(R.string.refresh),
+                            onAction = { refreshKey++ },
+                        )
 
-                    layout == GameLayout.GRID -> GameGridContent(
-                        folders = if (searching) emptyList() else folders,
-                        folderCounts = folderCounts,
-                        recent = recentGames,
-                        games = visibleGames,
-                        count = if (searching) visibleGames.size else totalGames,
-                        stats = stats,
-                        showFolder = searching,
-                        onFolder = onFolder,
-                        onPlay = onPlay,
-                    )
+                        searching && visibleGames.isEmpty() -> EmptyState(
+                            text = stringResource(R.string.no_search_results, trimmedQuery),
+                            action = stringResource(R.string.cancel),
+                            onAction = { query = "" },
+                        )
 
-                    else -> GameListContent(
-                        folders = if (searching) emptyList() else folders,
-                        folderCounts = folderCounts,
-                        recent = recentGames,
-                        games = visibleGames,
-                        count = if (searching) visibleGames.size else totalGames,
-                        stats = stats,
-                        showFolder = searching,
-                        onFolder = onFolder,
-                        onPlay = onPlay,
-                    )
+                        layout == GameLayout.GRID -> GameGridContent(
+                            folders = if (searching) emptyList() else folders,
+                            folderCounts = folderCounts,
+                            recent = recentGames,
+                            games = visibleGames,
+                            count = if (searching) visibleGames.size else totalGames,
+                            stats = stats,
+                            showFolder = searching,
+                            onFolder = onFolder,
+                            onPlay = onPlay,
+                        )
+
+                        else -> GameListContent(
+                            folders = if (searching) emptyList() else folders,
+                            folderCounts = folderCounts,
+                            recent = recentGames,
+                            games = visibleGames,
+                            count = if (searching) visibleGames.size else totalGames,
+                            stats = stats,
+                            showFolder = searching,
+                            onFolder = onFolder,
+                            onPlay = onPlay,
+                        )
+                    }
                 }
             }
         }
@@ -619,6 +649,114 @@ private fun BootPanel(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.boot_firmware))
+            }
+            if (!missing.ready) {
+                Text(
+                    stringResource(R.string.boot_firmware_waiting),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Compact model selector for a game system whose models can also boot their
+ * firmware without content. The start button follows the selected model's
+ * firmware status; the game list below is restricted by `game_values`.
+ */
+@Composable
+private fun FirmwareBootCard(
+    system: SystemInfo,
+    language: String,
+    models: List<ModelOption>,
+    selected: String,
+    missing: ModelFirmwareState,
+    onSelect: (String) -> Unit,
+    onStart: () -> Unit,
+) {
+    val option = models.firstOrNull { it.value == selected } ?: return
+    val label = system.bootOptions.firstOrNull()?.label(language).orEmpty()
+    var menu by remember { mutableStateOf(false) }
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    if (label.isNotBlank()) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(option.label, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "BIOS/${system.id}/${option.folder}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Box {
+                    TextButton(onClick = { menu = true }) {
+                        Text(option.label + " ▾")
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        models.forEach { choice ->
+                            DropdownMenuItem(
+                                text = { Text(choice.label) },
+                                onClick = {
+                                    menu = false
+                                    onSelect(choice.value)
+                                },
+                                trailingIcon = {
+                                    if (choice.value == selected) {
+                                        Text("✓", color = MaterialTheme.colorScheme.primary)
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            Text(
+                if (missing.ready) {
+                    stringResource(R.string.model_firmware_ready)
+                } else {
+                    stringResource(
+                        R.string.model_firmware_missing,
+                        missing.missingRequired.joinToString(", ") { File(it.file).name },
+                    )
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = if (missing.ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (missing.missingOptional.isNotEmpty()) {
+                Text(
+                    stringResource(
+                        R.string.model_firmware_optional,
+                        missing.missingOptional.joinToString(", ") { File(it.file).name },
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Button(
+                onClick = onStart,
+                enabled = missing.ready,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.boot_firmware_only))
             }
             if (!missing.ready) {
                 Text(

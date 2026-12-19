@@ -552,7 +552,7 @@ fun EmulationScreen(
             // itself (declared by its profile) and when the player turned
             // it off in the settings.
             val coreControls = system.controlsOption.isNotEmpty() &&
-                prefs.option(system.core, system.controlsOption, "disabled")
+                prefs.option(system.core, system.controlsOption, system.controlsDefault)
                     .equals("enabled", ignoreCase = true)
             if (!failed && !menuOpen && !coreControls && prefs.showControls()) {
                 ControlOverlay(

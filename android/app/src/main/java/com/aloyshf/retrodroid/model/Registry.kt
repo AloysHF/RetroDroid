@@ -40,9 +40,13 @@ data class BootOption(
     val labelEn: String,
     val labelZh: String,
     val values: List<String>,
+    /** Values that can load game content; empty means every value can. */
+    val gameValues: List<String> = emptyList(),
 ) {
     fun label(language: String): String =
         if (language.startsWith("zh")) labelZh.ifBlank { labelEn } else labelEn
+
+    fun supportsGames(value: String): Boolean = gameValues.isEmpty() || value in gameValues
 }
 
 data class SystemInfo(
@@ -56,9 +60,11 @@ data class SystemInfo(
     val extensions: List<String>,
     val firmware: List<FirmwareFile>,
     val input: String,
-    /** Core option that toggles controls the core draws itself; when enabled
-     * the app hides its own touch overlay. Empty for cores without one. */
+    /** Core option that toggles controls the core draws itself; when its
+     * stored value is `enabled` the app hides its own touch overlay.
+     * Empty for cores without one. */
     val controlsOption: String = "",
+    val controlsDefault: String = "disabled",
     val orientation: String,
     val noGame: Boolean,
     val bootOptions: List<BootOption>,
@@ -145,11 +151,18 @@ object Registry {
                     }
                 }
                 if (values.isEmpty()) continue
+                val gameValues = mutableListOf<String>()
+                entry.optJSONArray("gameValues")?.let { choices ->
+                    for (choice in 0 until choices.length()) {
+                        gameValues += choices.optString(choice)
+                    }
+                }
                 bootOptions += BootOption(
                     key = entry.optString("key"),
                     labelEn = label?.optString("en").orEmpty(),
                     labelZh = label?.optString("zh").orEmpty(),
                     values = values,
+                    gameValues = gameValues,
                 )
             }
         }
@@ -167,6 +180,7 @@ object Registry {
             firmware = firmware,
             input = item.optString("input", "dpad-ab-select"),
             controlsOption = item.optString("controlsOption"),
+            controlsDefault = item.optString("controlsDefault").ifEmpty { "disabled" },
             orientation = item.optString("orientation", "landscape"),
             noGame = item.optBoolean("noGame", false),
             bootOptions = bootOptions,
