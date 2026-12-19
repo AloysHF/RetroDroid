@@ -3,10 +3,15 @@ package com.aloyshf.retrodroid.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.OutputStream
 import java.text.DateFormat
 import java.util.Date
+import java.util.zip.Deflater
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 
 /** Automatic slot plus five manual slots, kept per game. */
 enum class SaveSlot(val fileKey: String, val number: Int?) {
@@ -48,8 +53,9 @@ class SaveStateStore(
         SaveSlotInfo(exists = file.isFile, updatedAt = file.lastModified())
     }
 
-    fun read(slot: SaveSlot): ByteArray? =
-        runCatching { stateFile(slot).takeIf { it.isFile }?.readBytes() }.getOrNull()
+    fun read(slot: SaveSlot): ByteArray? = runCatching {
+        stateFile(slot).takeIf { it.isFile }?.let(::readState)
+    }.getOrNull()
 
     fun write(slot: SaveSlot, state: ByteArray, preview: Bitmap?): Boolean = runCatching {
         replace(stateFile(slot), state)
@@ -70,10 +76,38 @@ class SaveStateStore(
         Unit
     }.isSuccess
 
-    private fun replace(target: File, data: ByteArray) {
+    // Cores serialize into fixed-size buffers (up to 128 MiB) that are mostly
+    // zeroes, so states are stored gzip-compressed. Files written by older
+    // versions are still read uncompressed.
+    private fun readState(file: File): ByteArray {
+        val data = file.readBytes()
+        if (!isGzip(data)) {
+            // Shrink states written by older versions the first time they load.
+            val modified = file.lastModified()
+            runCatching { replace(file, data, modified) }
+            return data
+        }
+        return GZIPInputStream(ByteArrayInputStream(data)).use { it.readBytes() }
+    }
+
+    private fun isGzip(data: ByteArray): Boolean =
+        data.size >= 2 &&
+            (data[0].toInt() and 0xff) == 0x1f &&
+            (data[1].toInt() and 0xff) == 0x8b
+
+    private fun replace(target: File, data: ByteArray, modified: Long? = null) {
         val temp = File(target.parentFile, "${target.name}.tmp")
-        temp.writeBytes(data)
+        StateGzipOutputStream(FileOutputStream(temp)).use { it.write(data) }
+        if (modified != null) temp.setLastModified(modified)
         check(temp.renameTo(target)) { "could not replace ${target.name}" }
+    }
+
+    // Levels are about big zero-padded buffers, where fast deflate already
+    // shrinks the state dramatically without delaying exit.
+    private class StateGzipOutputStream(out: OutputStream) : GZIPOutputStream(out) {
+        init {
+            def.setLevel(Deflater.BEST_SPEED)
+        }
     }
 
     private fun migrateLegacyState() {
