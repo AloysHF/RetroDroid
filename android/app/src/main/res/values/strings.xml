@@ -17,6 +17,7 @@
     <string name="scanning">Scanning…</string>
     <string name="system_extensions">Supported files: %1$s</string>
     <string name="games_title">%1$s games</string>
+    <string name="games_picker_title">%1$s · Select game</string>
     <string name="game_search">Search games</string>
     <string name="game_sort">Sort</string>
     <string name="sort_name">Title</string>
@@ -57,8 +58,8 @@
     <string name="firmware_imported">Firmware imported.</string>
     <string name="firmware_failed">Could not import firmware.</string>
     <string name="boot_firmware">Start firmware</string>
-    <string name="boot_firmware_only">Start BIOS only</string>
-    <string name="boot_games_model_hint">This model supports starting BIOS only; switch to %1$s to run games.</string>
+    <string name="pick_game">Select game</string>
+    <string name="boot_games_model_hint">This model only starts firmware; switch to %1$s to run games.</string>
     <string name="boot_firmware_waiting">Import the firmware files above before starting.</string>
     <string name="model_firmware_ready">Firmware ready</string>
     <string name="model_firmware_missing">Missing firmware: %1$s</string>
@@ -192,7 +193,7 @@
     <string name="help_section_firmware_only">Firmware-only systems</string>
     <string name="help_firmware_only_body">These systems have no game content: copy the dumps of the model you want, pick that model on the system page, then tap Start firmware.</string>
     <string name="help_section_playing">Playing</string>
-    <string name="help_playing_body">Tap a game to start it. Press Back for the pause menu: save or load one of five slots with previews, take a screenshot, change settings without leaving the game, reset, open core options and exit. The game is saved automatically when you leave, and the next launch offers to continue from that point. On-screen buttons mirror the original controls; dictionary systems show their full keyboard in the device shell view (set the device shell option to disabled for the bare LCD and app pad). BBK .gam games are available on the 4980/4988 models; the other models start BIOS only.</string>
+    <string name="help_playing_body">Tap a game to start it. Press Back for the pause menu: save or load one of five slots with previews, take a screenshot, change settings without leaving the game, reset, open core options and exit. The game is saved automatically when you leave, and the next launch offers to continue from that point. On-screen buttons mirror the original controls; dictionary systems show their full keyboard in the device shell view (set the device shell option to disabled for the bare LCD and app pad). BBK .gam games are available on the 4980/4988 models: select that model and tap Select game on the right; the other models only start firmware.</string>
     <string name="help_section_trouble">Troubleshooting</string>
     <string name="help_trouble_game">A game does not appear — check its extension and that it sits under the right ROMS/&lt;system&gt; folder, then tap Refresh.</string>
     <string name="help_trouble_firmware">Firmware is not detected — compare file names and folder spelling letter by letter, then tap Refresh or restart the app.</string>
