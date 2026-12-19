@@ -17,7 +17,7 @@
   <a href="https://qm.qq.com/q/LAO7DKAWUC"><img src="https://img.shields.io/badge/QQ%E7%BE%A4-Join%20Us-12B7F5?logo=tencent-qq&logoColor=white" alt="QQ Group"></a>
 </p>
 
-An all-in-one libretro frontend for Android. One APK, twelve systems, no
+An all-in-one libretro frontend for Android. One APK, fourteen systems, no
 in-app core downloads: every emulator core ships inside the app and is updated
 together with the app.
 
@@ -38,6 +38,8 @@ RetroDroid is the Android companion of the emulator family developed under
 | MRP (Mythroad) | `mrpemu` | GPL-3.0 |
 | SnowFish (雪鲤鱼) | `snowfishemu` | BSD-3-Clause |
 | VXP (VRE/MRE) | `vxpemu` | GPL-3.0 |
+| ZMAEE (掌盟互娱) | `zmaeeemu` | BSD-3-Clause |
+| JRA (MTK Apple) | `jraemu` | BSD-3-Clause |
 
 RetroDroid itself is BSD-3-Clause (see [LICENSE](LICENSE)). Bundled core
 binaries keep their own license; their sources live in the corresponding
@@ -95,6 +97,8 @@ there is nothing to pick on every launch:
 │   ├── mrp/
 │   ├── snowfish/
 │   ├── vxp/
+│   ├── zmaee/
+│   ├── jra/
 │   └── bbk/
 └── BIOS/
     ├── bbk/
@@ -150,7 +154,10 @@ Games are opened in place from the library. Folders below `ROMS/<system>/` are
 listed before the games of the current folder and open one level at a time, so
 a large library stays browsable; the back arrow and the back gesture step out
 of a folder one level. For disc-based systems keep the `.cue` sheet next to its
-tracks (`ROMS/playdia/game.cue` and `ROMS/playdia/game.bin`).
+tracks (`ROMS/playdia/game.cue` and `ROMS/playdia/game.bin`). ZMAEE applets
+need their companion resource folders next to the unpacked `.app` under
+`ROMS/zmaee/`. JRA runs `.jra` packages (or `.zip` archives) in place; the
+bundled core is experimental and does not boot the native runtime yet.
 
 ### Launching from a front-end
 

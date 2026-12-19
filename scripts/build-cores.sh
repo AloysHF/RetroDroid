@@ -11,7 +11,7 @@ JNI_LIBS="$ROOT/android/app/src/main/jniLibs"
 PROFILES="$ROOT/build/cores"
 SOURCES="$ROOT/build/sources"
 
-CORE_IDS=(native32 coolbar dingoo hyperscan lavax playdia spmp8000 wqx bbk mrp snowfish vxp)
+CORE_IDS=(native32 coolbar dingoo hyperscan lavax playdia spmp8000 wqx bbk mrp snowfish vxp zmaee jra)
 CORE_REPOS=(
   "AloysHF/Native32Emu"
   "AloysHF/CoolbarEmu"
@@ -25,6 +25,8 @@ CORE_REPOS=(
   "AloysHF/MrpEmu"
   "AloysHF/SnowFishEmu"
   "AloysHF/VxpEmu"
+  "AloysHF/ZmaeeEmu"
+  "AloysHF/JraEmu"
 )
 
 if [[ -f "$ROOT/cores/local.env" ]]; then
