@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -78,6 +79,7 @@ private val systemLogos = mapOf(
 fun HomeScreen(
     systems: List<SystemInfo>,
     access: Boolean,
+    listState: LazyListState,
     onRequestAccess: () -> Unit,
     onOpenSystem: (SystemInfo) -> Unit,
     onOpenHelp: () -> Unit,
@@ -147,6 +149,7 @@ fun HomeScreen(
         }
 
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

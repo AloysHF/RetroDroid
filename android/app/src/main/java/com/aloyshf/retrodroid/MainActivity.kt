@@ -16,6 +16,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -149,6 +150,8 @@ private fun App(
     var access by remember { mutableStateOf(Library.hasAccess(context)) }
     var skipped by rememberSaveable { mutableStateOf(false) }
     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+    // Hoisted so the system list keeps its scroll position across sub-screens.
+    val homeListState = rememberLazyListState()
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     var externalPlay by remember { mutableStateOf(false) }
     var ambiguousPick by remember { mutableStateOf<ExternalResolve.Ambiguous?>(null) }
@@ -227,6 +230,7 @@ private fun App(
         Screen.Home -> HomeScreen(
             systems = systems,
             access = access,
+            listState = homeListState,
             onRequestAccess = { skipped = false },
             onOpenSystem = {
                 screen = if (it.models().isNotEmpty()) Screen.System(it) else Screen.Games(it)
