@@ -114,7 +114,8 @@ there is nothing to pick on every launch:
 
 1. On first launch, grant `All files access` so the app can read the library.
    The folder tree is created automatically; drop game files into the
-   subfolder of their system.
+   subfolder of their system. On the home screen, long-press a system card
+   and drag it to arrange the list; the order is remembered between launches.
 2. Firmware and support files live in `BIOS/<system>/`, with one subfolder per
    model on systems whose core loads model-specific files (BBK
    4980/4988/7980/9588/9388, the WQX models). Coolbar's optional orientation profile goes directly in

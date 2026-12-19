@@ -13,8 +13,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -28,15 +31,22 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -44,12 +54,15 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.aloyshf.retrodroid.AppLocale
 import com.aloyshf.retrodroid.R
 import com.aloyshf.retrodroid.data.Library
+import com.aloyshf.retrodroid.data.Prefs
 import com.aloyshf.retrodroid.data.SessionFiles
 import com.aloyshf.retrodroid.model.SystemInfo
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -85,8 +98,21 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val language = AppLocale.language(context)
+    val prefs = remember { Prefs(context) }
+    var ordered by remember(systems) {
+        mutableStateOf(orderSystems(systems, prefs.systemOrder()))
+    }
     var rows by remember { mutableStateOf<Map<String, SystemRowState>>(emptyMap()) }
     var refreshKey by remember { mutableIntStateOf(0) }
+
+    val listState = rememberLazyListState()
+    val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val gapPx = with(density) { 12.dp.toPx() }
+    val edgePx = with(density) { 96.dp.toPx() }
+    val scrollStepPx = with(density) { 6.dp.toPx() }
+    var draggingId by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
 
     OnResume { refreshKey++ }
 
@@ -107,6 +133,60 @@ fun HomeScreen(
                         !File(SessionFiles.systemDir(context), requirement.file).exists()
                 }
                 system.id to SystemRowState(count, missing)
+            }
+        }
+    }
+
+    fun updateDrag(systemId: String, deltaY: Float) {
+        if (draggingId != systemId) return
+        dragOffset += deltaY
+        val visible = listState.layoutInfo.visibleItemsInfo
+        val dragged = visible.firstOrNull { it.key == systemId } ?: return
+        val center = dragged.offset + dragged.size / 2f + dragOffset
+        val target = visible.firstOrNull { item ->
+            item.key is String && item.key != systemId &&
+                center > item.offset && center < item.offset + item.size
+        } ?: return
+        val targetCenter = target.offset + target.size / 2f
+        val movingDown = center > targetCenter
+        val updated = moveSystem(ordered, systemId, target.key as String, before = !movingDown)
+        if (updated == ordered) return
+        // The dragged card jumps to the target's old slot; offset it back so
+        // it stays under the finger instead of snapping.
+        dragOffset += if (movingDown) -(target.size + gapPx) else target.size + gapPx
+        ordered = updated
+        prefs.setSystemOrder(updated.map { it.id })
+    }
+
+    // Scroll the list when dragging near an edge, and keep reordering as items
+    // slide past the held card.
+    LaunchedEffect(draggingId) {
+        val id = draggingId ?: return@LaunchedEffect
+        while (isActive) {
+            withFrameNanos { }
+            val visible = listState.layoutInfo.visibleItemsInfo
+            val dragged = visible.firstOrNull { it.key == id } ?: continue
+            val center = dragged.offset + dragged.size / 2f + dragOffset
+            val viewport = listState.layoutInfo
+            val nearTop = viewport.viewportStartOffset + edgePx
+            val nearBottom = viewport.viewportEndOffset - edgePx
+            val step = when {
+                center < nearTop -> {
+                    val depth = ((nearTop - center) / edgePx).coerceIn(0f, 1f)
+                    -scrollStepPx * (1f + depth * 2f)
+                }
+                center > nearBottom -> {
+                    val depth = ((center - nearBottom) / edgePx).coerceIn(0f, 1f)
+                    scrollStepPx * (1f + depth * 2f)
+                }
+                else -> 0f
+            }
+            if (step != 0f) {
+                val scrolled = listState.scrollBy(step)
+                if (scrolled != 0f) {
+                    dragOffset += scrolled
+                    updateDrag(id, 0f)
+                }
             }
         }
     }
@@ -147,6 +227,7 @@ fun HomeScreen(
         }
 
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -154,9 +235,46 @@ fun HomeScreen(
             item {
                 LibraryCard(access = access, onRequestAccess = onRequestAccess, onOpenHelp = onOpenHelp)
             }
-            items(systems, key = { it.id }) { system ->
+            item {
+                Text(
+                    stringResource(R.string.home_reorder_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+            items(ordered, key = { it.id }) { system ->
                 val row = rows[system.id]
+                val isDragging = draggingId == system.id
                 SystemCard(
+                    modifier = Modifier
+                        .zIndex(if (isDragging) 1f else 0f)
+                        .graphicsLayer {
+                            translationY = if (isDragging) dragOffset else 0f
+                            scaleX = if (isDragging) 1.03f else 1f
+                            scaleY = if (isDragging) 1.03f else 1f
+                        }
+                        .pointerInput(system.id) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = {
+                                    draggingId = system.id
+                                    dragOffset = 0f
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    updateDrag(system.id, dragAmount.y)
+                                },
+                                onDragEnd = {
+                                    draggingId = null
+                                    dragOffset = 0f
+                                },
+                                onDragCancel = {
+                                    draggingId = null
+                                    dragOffset = 0f
+                                },
+                            )
+                        },
                     system = system,
                     language = language,
                     label = "ROMS/${system.id}",
@@ -217,8 +335,31 @@ private fun LibraryCard(access: Boolean, onRequestAccess: () -> Unit, onOpenHelp
     }
 }
 
+private fun orderSystems(systems: List<SystemInfo>, savedOrder: List<String>): List<SystemInfo> {
+    val byId = systems.associateBy { it.id }
+    val saved = savedOrder.mapNotNull { byId[it] }.distinctBy { it.id }
+    val savedIds = saved.mapTo(HashSet()) { it.id }
+    return saved + systems.filter { it.id !in savedIds }
+}
+
+private fun moveSystem(
+    systems: List<SystemInfo>,
+    draggingId: String,
+    targetId: String,
+    before: Boolean,
+): List<SystemInfo> {
+    val from = systems.indexOfFirst { it.id == draggingId }
+    if (from < 0) return systems
+    val without = systems.filterNot { it.id == draggingId }
+    val targetAt = without.indexOfFirst { it.id == targetId }
+    if (targetAt < 0) return systems
+    val insertAt = if (before) targetAt else targetAt + 1
+    return without.toMutableList().apply { add(insertAt, systems[from]) }
+}
+
 @Composable
 private fun SystemCard(
+    modifier: Modifier = Modifier,
     system: SystemInfo,
     language: String,
     label: String,
@@ -228,6 +369,7 @@ private fun SystemCard(
     onClick: () -> Unit,
 ) {
     Card(
+        modifier = modifier,
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
