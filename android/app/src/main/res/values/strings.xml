@@ -5,6 +5,7 @@
 
     <string name="systems_title">Systems</string>
     <string name="systems_empty">No emulator cores are bundled in this build.</string>
+    <string name="home_reorder_hint">Long-press a card and drag to reorder</string>
     <string name="choose_folder">Choose game folder</string>
     <string name="change_folder">Change folder</string>
     <string name="refresh">Refresh</string>

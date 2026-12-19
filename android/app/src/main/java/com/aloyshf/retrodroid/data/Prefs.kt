@@ -79,6 +79,17 @@ class Prefs(context: Context) {
     fun setLastUpdateCheck(time: Long) {
         prefs.edit().putLong("last_update_check", time).apply()
     }
+
+    /** Saved system ids of the home screen, empty means the registry order. */
+    fun systemOrder(): List<String> =
+        prefs.getString("system_order", null)
+            ?.split(',')
+            ?.filter { it.isNotBlank() }
+            .orEmpty()
+
+    fun setSystemOrder(order: List<String>) {
+        prefs.edit().putString("system_order", order.joinToString(",")).apply()
+    }
 }
 
 enum class Scaling {
