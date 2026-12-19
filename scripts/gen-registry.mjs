@@ -22,6 +22,8 @@ const ORDER = [
   "mrp",
   "snowfish",
   "vxp",
+  "zmaee",
+  "jra",
 ];
 
 function hint(value) {
