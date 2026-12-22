@@ -151,6 +151,11 @@ there is nothing to pick on every launch:
    shows them temporarily without covering the on-screen controls, and
    leaving the game restores them.
 
+Settings → **Check for updates** compares the installed version with the latest
+GitHub release; when a newer release exists, **Download & install** fetches the
+APK for the device ABI, asks for the unknown-apps permission on first use, and
+opens the system installer. Automatic checks run at most once a day on launch.
+
 Games are opened in place from the library. Folders below `ROMS/<system>/` are
 listed before the games of the current folder and open one level at a time, so
 a large library stays browsable; the back arrow and the back gesture step out
