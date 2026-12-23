@@ -89,8 +89,17 @@ on its own.
 Besides tagged releases, `.github/workflows/nightly-build.yml` maintains a
 rolling `nightly-build` prerelease:
 
-- Rebuilt on **every push to `master`** and on a daily cron (20:00 UTC), plus
+- Rebuilt on **every push to `master`** and on a daily cron (00:00 UTC), plus
   manual dispatch
+- On pushes to `master` the APKs are built once by the `android` workflow and
+  the nightly workflow reuses that run's artifact; the scheduled/manual path
+  builds its own
+- CI restores previously built core libraries from the Actions cache, keyed
+  on the HEAD commit of every core repository plus the build script, Rust
+  toolchain and NDK revision, so RetroDroid-only changes skip compiling the
+  cores
+- `scripts/build-cores.sh` builds cores in parallel (override with
+  `RETRODROID_CORES_JOBS`)
 - The previous `nightly-build` release and tag are deleted and recreated, so
   it always reflects HEAD
 - Always **signed with the debug key** — users must uninstall a release build
