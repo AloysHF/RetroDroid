@@ -15,9 +15,9 @@ Version numbers must be updated in **two files**:
 
 | File | Field | Current |
 |------|-------|---------|
-| `Cargo.toml` (workspace root) | `[workspace.package] version` | `"0.4.0"` |
-| `android/app/build.gradle.kts` | `defaultConfig.versionName` | `"0.4.0"` |
-| `android/app/build.gradle.kts` | `defaultConfig.versionCode` | `4` |
+| `Cargo.toml` (workspace root) | `[workspace.package] version` | `"0.5.0"` |
+| `android/app/build.gradle.kts` | `defaultConfig.versionName` | `"0.5.0"` |
+| `android/app/build.gradle.kts` | `defaultConfig.versionCode` | `5` |
 
 `versionName` must match the workspace version in `Cargo.toml`. The tag name
 must match `versionName` (without the `v` prefix). `versionCode` must be
