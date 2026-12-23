@@ -8,17 +8,21 @@ name: Nightly Build
 #   - Cron at 00:00 UTC (08:00 Beijing) every day, skipped when the current
 #     master HEAD already has a successful push-triggered run within 24h.
 #   - Manual workflow_dispatch (always runs, as a fallback).
-#   - Every push to master (so the rolling release always reflects HEAD).
+#   - Every push to master: the `android` workflow builds the APKs and this
+#     workflow reuses its artifact, so the same commit is only built once.
 
 on:
   schedule:
     - cron: "0 0 * * *"
   workflow_dispatch:
-  push:
+  workflow_run:
+    workflows: ["android"]
+    types: [completed]
     branches: [master]
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: nightly-${{ github.repository }}
@@ -26,29 +30,45 @@ concurrency:
 
 jobs:
   precheck:
-    name: Skip scheduled run when master is already built
+    name: Check trigger and skip scheduled run when master is already built
     runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
     outputs:
       should_run: ${{ steps.check.outputs.should_run }}
+      publish_only: ${{ steps.check.outputs.publish_only }}
     steps:
-      - name: Check for a recent successful push build of this commit
+      - name: Check trigger
         id: check
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
           EVENT: ${{ github.event_name }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
         run: |
+          if [ "$EVENT" = "workflow_run" ]; then
+            # Only publish for successful master pushes; reuse the APKs that
+            # the android workflow already built for this commit.
+            if [ "$RUN_EVENT" = "push" ] && [ "$RUN_CONCLUSION" = "success" ]; then
+              echo "should_run=true" >> "$GITHUB_OUTPUT"
+              echo "publish_only=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "should_run=false" >> "$GITHUB_OUTPUT"
+              echo "publish_only=false" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
+          echo "publish_only=false" >> "$GITHUB_OUTPUT"
           if [ "$EVENT" != "schedule" ]; then
             echo "should_run=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           cutoff=$(date -u -d '24 hours ago' +%s)
-          n=$(gh api "repos/$REPO/actions/workflows/nightly-build.yml/runs?branch=master&event=push&status=success&per_page=100" \
+          n=$(gh api "repos/$REPO/actions/workflows/nightly-build.yml/runs?branch=master&event=workflow_run&status=success&per_page=100" \
             --jq "[.workflow_runs[] | select(.head_sha==\"$SHA\" and (.created_at | fromdateiso8601) >= $cutoff)] | length")
           if [ "$n" -gt 0 ]; then
             echo "A successful push build for $SHA already exists in the last 24h; skipping."
@@ -60,45 +80,14 @@ jobs:
   build:
     name: Build APKs
     needs: precheck
-    if: needs.precheck.outputs.should_run == 'true'
+    if: needs.precheck.outputs.should_run == 'true' && needs.precheck.outputs.publish_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v6
+      - uses: ./.github/actions/build-apks
         with:
-          distribution: temurin
-          java-version: "21"
-          cache: gradle
-
-      - name: Android SDK
-        run: |
-          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          TOOLS="$(ls -d "$SDK"/cmdline-tools/*/bin | head -1)"
-          yes | "$TOOLS/sdkmanager" --licenses > /dev/null || true
-          "$TOOLS/sdkmanager" --install \
-            "platforms;android-37.0" "build-tools;36.0.0" "ndk;27.2.12479018" > /dev/null
-          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android,x86_64-linux-android
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: ". -> target"
-
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-ndk
-
-      - name: Build APKs
-        env:
-          RETRODROID_SKIP_MISSING: "1"
-        run: |
-          export ANDROID_NDK_HOME="$(ls -d "$ANDROID_SDK_ROOT"/ndk/* | sort -V | tail -1)"
-          ./scripts/build-apk.sh assembleRelease
+          task: assembleRelease
 
       - uses: actions/upload-artifact@v7
         with:
@@ -110,22 +99,34 @@ jobs:
   release:
     name: Publish Nightly Release
     needs: [precheck, build]
-    if: needs.precheck.outputs.should_run == 'true'
+    if: needs.precheck.outputs.should_run == 'true' && (needs.precheck.outputs.publish_only == 'true' || needs.build.result == 'success')
     runs-on: ubuntu-latest
     steps:
       - name: Compute version metadata
         id: ver
         shell: bash
         run: |
+          SHA="${{ github.event.workflow_run.head_sha || github.sha }}"
+          echo "SHA=$SHA" >> "$GITHUB_OUTPUT"
           echo "DATE=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
           echo "DATETIME=$(date -u '+%Y-%m-%d %H:%M:%S UTC')" >> "$GITHUB_OUTPUT"
-          echo "SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)" >> "$GITHUB_OUTPUT"
+          echo "SHORT_SHA=$(echo "$SHA" | cut -c1-7)" >> "$GITHUB_OUTPUT"
 
       - name: Download APKs
+        if: needs.precheck.outputs.publish_only != 'true'
         uses: actions/download-artifact@v8
         with:
           name: retrodroid-apks
           path: release-assets
+
+      - name: Download APKs from android workflow
+        if: needs.precheck.outputs.publish_only == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: retrodroid-apks
+          path: release-assets
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Recreate nightly-build release
         env:
@@ -134,6 +135,7 @@ jobs:
           DATE: ${{ steps.ver.outputs.DATE }}
           DATETIME: ${{ steps.ver.outputs.DATETIME }}
           SHORT_SHA: ${{ steps.ver.outputs.SHORT_SHA }}
+          SHA: ${{ steps.ver.outputs.SHA }}
         shell: bash
         run: |
           gh release delete nightly-build --repo "$REPO" --yes --cleanup-tag 2>/dev/null || true
@@ -143,7 +145,7 @@ jobs:
           Automated nightly build — **for testing only**.
 
           - Built: $DATETIME
-          - Commit: [\`$SHORT_SHA\`](https://github.com/$REPO/commit/${{ github.sha }})
+          - Commit: [\`$SHORT_SHA\`](https://github.com/$REPO/commit/$SHA)
           - Universal APK plus per-ABI APKs for \`arm64-v8a\` and \`x86_64\`
           - All nine emulator cores are bundled; nothing is downloaded at runtime
 
@@ -153,7 +155,7 @@ jobs:
 
           gh release create nightly-build \
             --repo "$REPO" \
-            --target "${{ github.sha }}" \
+            --target "$SHA" \
             --title "Nightly Build $DATE ($SHORT_SHA)" \
             --notes "$notes" \
             --prerelease \
