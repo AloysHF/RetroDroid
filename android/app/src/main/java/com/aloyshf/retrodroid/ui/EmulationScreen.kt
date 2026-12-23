@@ -68,6 +68,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.aloyshf.retrodroid.R
 import com.aloyshf.retrodroid.audio.AudioPlayer
 import com.aloyshf.retrodroid.core.NativeCore
+import com.aloyshf.retrodroid.data.ControlLayout
 import com.aloyshf.retrodroid.data.PlayStats
 import com.aloyshf.retrodroid.data.Prefs
 import com.aloyshf.retrodroid.data.RomEntry
@@ -121,6 +122,8 @@ fun EmulationScreen(
     var surface by remember { mutableStateOf<android.view.Surface?>(null) }
     var started by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var controlsEdit by remember { mutableStateOf(false) }
+    var controlLayout by remember { mutableStateOf(prefs.controlLayout(system.id)) }
 
     val loadFailedMessage = stringResource(R.string.load_failed)
     val savedMessage = stringResource(R.string.state_saved)
@@ -136,6 +139,9 @@ fun EmulationScreen(
     val store = remember(game?.uri) {
         SaveStateStore(context, system.core, gameName, game?.uri ?: android.net.Uri.EMPTY)
     }
+    val coreControls = system.controlsOption.isNotEmpty() &&
+        prefs.option(system.core, system.controlsOption, system.controlsDefault)
+            .equals("enabled", ignoreCase = true)
 
     LaunchedEffect(Unit) {
         val result = withContext(Dispatchers.IO) {
@@ -207,10 +213,11 @@ fun EmulationScreen(
         }
     }
 
-    LaunchedEffect(menuOpen, optionsOpen, resumePrompt) {
-        NativeCore.nativePause(menuOpen || optionsOpen || resumePrompt)
+    LaunchedEffect(menuOpen, optionsOpen, resumePrompt, controlsEdit) {
+        val paused = menuOpen || optionsOpen || resumePrompt || controlsEdit
+        NativeCore.nativePause(paused)
         // Hardware-held buttons must not leak into the game across a pause.
-        if (menuOpen || optionsOpen || resumePrompt) {
+        if (paused) {
             pad.clear()
             NativeCore.nativeSetPointer(0f, 0f, false)
         }
@@ -225,7 +232,7 @@ fun EmulationScreen(
     // handlers never see; listen on the root view so they still reach us.
     DisposableEffect(view) {
         view.setOnGenericMotionListener { _, event ->
-            if (menuOpen || optionsOpen || resumePrompt) return@setOnGenericMotionListener false
+            if (menuOpen || optionsOpen || resumePrompt || controlsEdit) return@setOnGenericMotionListener false
             applyGamepadMotion(event, pad)
         }
         onDispose { view.setOnGenericMotionListener(null) }
@@ -298,6 +305,7 @@ fun EmulationScreen(
         when {
             confirmExit -> confirmExit = false
             optionsOpen -> optionsOpen = false
+            controlsEdit -> controlsEdit = false
             menuOpen && pausePage != PausePage.MAIN -> pausePage = PausePage.MAIN
             menuOpen -> menuOpen = false
             else -> {
@@ -419,7 +427,7 @@ fun EmulationScreen(
                 ) {
                     return@onKeyEvent false
                 }
-                if (menuOpen || optionsOpen || resumePrompt) return@onKeyEvent false
+                if (menuOpen || optionsOpen || resumePrompt || controlsEdit) return@onKeyEvent false
                 // Controller keys are matched by source so a hardware
                 // keyboard's arrow keys keep reaching keyboard-based cores.
                 val fromGamepad = isGamepadSource(event.nativeKeyEvent.source)
@@ -491,7 +499,7 @@ fun EmulationScreen(
 
             // Touch input belongs to the core: the presented frame may carry
             // its own controls below the guest screen.
-            if (started && !menuOpen && !optionsOpen && !resumePrompt) {
+            if (started && !menuOpen && !optionsOpen && !resumePrompt && !controlsEdit) {
                 Box(
                     modifier = videoModifier.pointerInput(Unit) {
                         awaitEachGesture {
@@ -538,7 +546,7 @@ fun EmulationScreen(
             val navigationBars =
                 Modifier.windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
 
-            if (keyboardOpen && !menuOpen) {
+            if (keyboardOpen && !menuOpen && !controlsEdit) {
                 KeyboardPanel(
                     Modifier
                         .align(Alignment.BottomCenter)
@@ -551,17 +559,27 @@ fun EmulationScreen(
             // The touch overlay steps aside for controls the core draws
             // itself (declared by its profile) and when the player turned
             // it off in the settings.
-            val coreControls = system.controlsOption.isNotEmpty() &&
-                prefs.option(system.core, system.controlsOption, system.controlsDefault)
-                    .equals("enabled", ignoreCase = true)
-            if (!failed && !menuOpen && !coreControls && prefs.showControls()) {
+            val overlayVisible = !failed && !coreControls &&
+                (controlsEdit || (!menuOpen && prefs.showControls()))
+            if (overlayVisible) {
                 ControlOverlay(
                     preset = system.input,
                     state = pad,
+                    layout = controlLayout,
+                    editing = controlsEdit,
+                    onLayoutChange = { next ->
+                        controlLayout = next
+                        prefs.setControlLayout(system.id, next)
+                    },
+                    onResetLayout = {
+                        controlLayout = ControlLayout()
+                        prefs.clearControlLayout(system.id)
+                    },
+                    onDoneEditing = { controlsEdit = false },
                     onToggleKeyboard = { keyboardOpen = !keyboardOpen },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
+                        .fillMaxSize()
                         .then(navigationBars)
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                 )
@@ -603,6 +621,15 @@ fun EmulationScreen(
                         scaling = scaling,
                         onScalingChange = { updateScaling(it) },
                         orientationSystem = system,
+                        onCustomizeControls = if (!coreControls && system.input != "qwerty") {
+                            {
+                                keyboardOpen = false
+                                menuOpen = false
+                                controlsEdit = true
+                            }
+                        } else {
+                            null
+                        },
                     )
                 },
             )

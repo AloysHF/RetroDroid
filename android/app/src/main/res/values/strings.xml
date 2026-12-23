@@ -138,6 +138,13 @@
     <string name="settings_orientation_recommended">Follow emulator recommendation</string>
     <string name="settings_controls_show">Show on-screen controls</string>
     <string name="settings_controls_show_summary">Draw the virtual pad over the game screen</string>
+    <string name="settings_controls_layout">Custom button layout</string>
+    <string name="settings_controls_layout_summary">Move and resize the on-screen buttons</string>
+    <string name="controls_layout_hint">Drag to move · pinch or −/+ to resize</string>
+    <string name="controls_layout_dpad">D-pad</string>
+    <string name="controls_layout_buttons">Buttons</string>
+    <string name="controls_layout_reset">Reset</string>
+    <string name="controls_layout_done">Done</string>
     <string name="settings_section_general">General</string>
     <string name="settings_section_support">Support</string>
     <string name="settings_language">Language</string>
