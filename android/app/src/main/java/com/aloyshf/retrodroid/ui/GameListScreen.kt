@@ -103,9 +103,14 @@ fun GameListScreen(
         refreshKey++
     }
 
-    // A search is the innermost step back should undo, then the folder walk.
-    BackHandler(enabled = folder.isNotEmpty() || query.isNotEmpty()) {
-        if (query.isNotEmpty()) query = "" else onFolder(RomTree.parent(folder))
+    // A search is the innermost step back should undo, then the folder walk,
+    // and finally the screen itself (home or the model page).
+    BackHandler {
+        when {
+            query.isNotEmpty() -> query = ""
+            folder.isNotEmpty() -> onFolder(RomTree.parent(folder))
+            else -> onBack()
+        }
     }
 
     LaunchedEffect(refreshKey) {
