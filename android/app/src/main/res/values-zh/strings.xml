@@ -138,6 +138,13 @@
     <string name="settings_orientation_recommended">跟随模拟器推荐</string>
     <string name="settings_controls_show">显示屏幕按键</string>
     <string name="settings_controls_show_summary">在游戏画面上显示虚拟按键</string>
+    <string name="settings_controls_layout">自定义按键布局</string>
+    <string name="settings_controls_layout_summary">调整屏幕按键的位置与大小</string>
+    <string name="controls_layout_hint">拖动移动 · 双指缩放或 −/+ 调整大小</string>
+    <string name="controls_layout_dpad">方向键</string>
+    <string name="controls_layout_buttons">按键</string>
+    <string name="controls_layout_reset">重置</string>
+    <string name="controls_layout_done">完成</string>
     <string name="settings_section_general">通用</string>
     <string name="settings_section_support">支持</string>
     <string name="settings_language">语言</string>

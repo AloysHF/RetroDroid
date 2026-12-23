@@ -67,6 +67,7 @@ fun SettingsScreen(
     scaling: Scaling = Scaling.FIT,
     onScalingChange: ((Scaling) -> Unit)? = null,
     orientationSystem: SystemInfo? = null,
+    onCustomizeControls: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val prefs = remember { Prefs(context) }
@@ -280,6 +281,18 @@ fun SettingsScreen(
                     prefs.setShowControls(enabled)
                 },
             )
+            if (inGame && onCustomizeControls != null) {
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                SettingRow(
+                    title = stringResource(R.string.settings_controls_layout),
+                    summary = stringResource(R.string.settings_controls_layout_summary),
+                    value = "",
+                    onClick = onCustomizeControls,
+                )
+            }
         }
 
         if (!inGame) {

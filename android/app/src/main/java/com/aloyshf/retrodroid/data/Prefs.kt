@@ -74,6 +74,29 @@ class Prefs(context: Context) {
         prefs.edit().putBoolean("show_controls", enabled).apply()
     }
 
+    /** Saved on-screen control layout for a system; null groups use the default placement. */
+    fun controlLayout(systemId: String): ControlLayout {
+        val raw = prefs.getString("control_layout_$systemId", null) ?: return ControlLayout()
+        return runCatching {
+            val root = JSONObject(raw)
+            ControlLayout(
+                dpad = decodeControlGroup(root.optJSONObject("dpad")),
+                face = decodeControlGroup(root.optJSONObject("face")),
+            )
+        }.getOrDefault(ControlLayout())
+    }
+
+    fun setControlLayout(systemId: String, layout: ControlLayout) {
+        val root = JSONObject()
+        layout.dpad?.let { root.put("dpad", encodeControlGroup(it)) }
+        layout.face?.let { root.put("face", encodeControlGroup(it)) }
+        prefs.edit().putString("control_layout_$systemId", root.toString()).apply()
+    }
+
+    fun clearControlLayout(systemId: String) {
+        prefs.edit().remove("control_layout_$systemId").apply()
+    }
+
     fun lastUpdateCheck(): Long = prefs.getLong("last_update_check", 0L)
 
     fun setLastUpdateCheck(time: Long) {
@@ -96,6 +119,34 @@ enum class Scaling {
     FIT,
     STRETCH,
     INTEGER,
+}
+
+/** On-screen control layout for one system; null groups keep the default placement. */
+data class ControlLayout(
+    val dpad: ControlGroupLayout? = null,
+    val face: ControlGroupLayout? = null,
+)
+
+/** A movable/resizable button group: center in 0..1 of the overlay area and a size multiplier. */
+data class ControlGroupLayout(
+    val centerX: Float,
+    val centerY: Float,
+    val scale: Float = 1f,
+)
+
+private fun decodeControlGroup(json: JSONObject?): ControlGroupLayout? {
+    if (json == null) return null
+    return ControlGroupLayout(
+        centerX = json.optDouble("x", 0.5).toFloat(),
+        centerY = json.optDouble("y", 0.5).toFloat(),
+        scale = json.optDouble("scale", 1.0).toFloat(),
+    )
+}
+
+private fun encodeControlGroup(group: ControlGroupLayout): JSONObject = JSONObject().apply {
+    put("x", group.centerX.toDouble())
+    put("y", group.centerY.toDouble())
+    put("scale", group.scale.toDouble())
 }
 
 enum class GameLayout {

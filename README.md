@@ -141,7 +141,10 @@ there is nothing to pick on every launch:
    core presents the full device shell it draws its own on-screen keys, so the
    app's virtual pad is hidden; set the `wqxemu_device_shell` /
    `bbkemu_device_shell` core option to `disabled` for the bare screen, where
-   the app pad is shown again. The
+   the app pad is shown again. The pad's two clusters can be rearranged from
+   the in-game settings: open **Custom button layout**, drag the D-pad or the
+   button cluster to move it and pinch (or tap −/+ in the top bar) to resize,
+   and use Reset to restore the defaults. The layout is saved per system. The
    pause menu offers five save slots with previews, screenshots, embedded
    settings (theme, orientation and scaling), core options and exit.
    Leaving a game writes an automatic save; the next launch offers to continue
