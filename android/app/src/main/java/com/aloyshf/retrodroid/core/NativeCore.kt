@@ -13,6 +13,7 @@ object NativeCore {
 
     external fun nativeInit()
     external fun nativeSetLanguage(language: Int)
+    external fun nativeSetHostOrientation(landscape: Boolean)
 
     external fun nativeLoadCore(
         corePath: String,

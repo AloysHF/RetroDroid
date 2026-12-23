@@ -45,6 +45,7 @@ pub struct EnvState {
     pub av: AvInfo,
     pub shutdown: bool,
     pub language: u32,
+    pub host_landscape: bool,
 }
 
 impl Default for EnvState {
@@ -61,6 +62,7 @@ impl Default for EnvState {
             av: AvInfo::default(),
             shutdown: false,
             language: RETRO_LANGUAGE_ENGLISH,
+            host_landscape: false,
         }
     }
 }
@@ -88,6 +90,7 @@ pub fn reset(system_dir: &str, save_dir: &str, saved_options: &BTreeMap<String, 
         save_dir: CString::new(save_dir).unwrap_or_else(|_| CString::new("/").expect("literal")),
         pending_options: saved_options.clone(),
         language: state.language,
+        host_landscape: state.host_landscape,
         ..EnvState::default()
     };
     *state = next;
@@ -107,6 +110,12 @@ pub fn pixel_format() -> PixelFormat {
 
 pub fn set_language(language: u32) {
     lock(env()).language = language;
+}
+
+/// Record the host display orientation for cores that ask for it through
+/// `RETRO_ENVIRONMENT_GET_HOST_ORIENTATION`.
+pub fn set_host_orientation(landscape: bool) {
+    lock(env()).host_landscape = landscape;
 }
 
 pub fn shutdown_requested() -> bool {
@@ -422,6 +431,13 @@ pub unsafe extern "C" fn environment(cmd: u32, data: *mut c_void) -> bool {
             *(data as *mut f32) = 60.0;
             true
         }
+        RETRO_ENVIRONMENT_GET_HOST_ORIENTATION => {
+            if data.is_null() {
+                return false;
+            }
+            *(data as *mut u32) = u32::from(lock(env()).host_landscape);
+            true
+        }
         // Deliberately unsupported: hardware rendering, VFS, rumble, sensors,
         // core-option v2 and runtime core downloads. Returning `false` makes
         // cores take their software paths.
@@ -468,5 +484,45 @@ mod tests {
         let messages = take_messages();
         assert_eq!(messages.len(), 16);
         assert_eq!(messages.last().unwrap(), "message 39");
+    }
+
+    #[test]
+    fn host_orientation_round_trips_through_the_environment() {
+        let _guard = serial();
+        reset("/s", "/v", &BTreeMap::new());
+
+        let mut value = 2u32;
+        // Safety: `value` is a valid out-pointer for the orientation query.
+        let ok = unsafe {
+            environment(
+                RETRO_ENVIRONMENT_GET_HOST_ORIENTATION,
+                &mut value as *mut u32 as *mut c_void,
+            )
+        };
+        assert!(ok);
+        assert_eq!(value, 0);
+
+        set_host_orientation(true);
+        // Safety: same out-pointer contract.
+        let ok = unsafe {
+            environment(
+                RETRO_ENVIRONMENT_GET_HOST_ORIENTATION,
+                &mut value as *mut u32 as *mut c_void,
+            )
+        };
+        assert!(ok);
+        assert_eq!(value, 1);
+
+        // Loading a game resets per-session state but keeps the orientation.
+        reset("/s", "/v", &BTreeMap::new());
+        let ok = unsafe {
+            environment(
+                RETRO_ENVIRONMENT_GET_HOST_ORIENTATION,
+                &mut value as *mut u32 as *mut c_void,
+            )
+        };
+        assert!(ok);
+        assert_eq!(value, 1);
+        set_host_orientation(false);
     }
 }

@@ -66,6 +66,11 @@ pub const RETRO_ENVIRONMENT_SET_FASTFORWARDING_OVERRIDE: u32 = 64;
 pub const RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2: u32 = 67;
 pub const RETRO_ENVIRONMENT_SET_CORE_OPTIONS_V2_INTL: u32 = 68;
 
+/// Private extension shared with the bundled cores: the host display
+/// orientation (`0` portrait, `1` landscape), so a self-drawn keypad follows
+/// the phone instead of the guest screen's aspect ratio.
+pub const RETRO_ENVIRONMENT_GET_HOST_ORIENTATION: u32 = 0x20000 | 1;
+
 pub const RETRO_DEVICE_JOYPAD: u32 = 1;
 pub const RETRO_DEVICE_KEYBOARD: u32 = 3;
 pub const RETRO_DEVICE_ANALOG: u32 = 5;
