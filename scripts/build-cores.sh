@@ -50,6 +50,32 @@ if [[ -z "${ANDROID_NDK_HOME:-}" || ! -d "$ANDROID_NDK_HOME" ]]; then
   exit 1
 fi
 
+# Prints a key covering everything that affects the compiled core libraries:
+# this script, the Rust toolchain, the NDK revision and the HEAD commit of
+# every core repository. CI uses it to reuse previously built cores.
+if [[ "${1:-}" == "--cache-key" ]]; then
+  ndk_rev="unknown"
+  if [[ -f "$ANDROID_NDK_HOME/source.properties" ]]; then
+    rev="$(sed -n 's/^Pkg\.Revision *= *//p' "$ANDROID_NDK_HOME/source.properties" | tr -d '\r' | head -n 1)"
+    if [[ -n "$rev" ]]; then
+      ndk_rev="$rev"
+    fi
+  fi
+  payload="$(git hash-object "$0")"
+  payload+=$'\n'"$(rustc --version 2>/dev/null || echo "rustc unavailable")"
+  payload+=$'\n'"ndk $ndk_rev"
+  for repo in "${CORE_REPOS[@]}"; do
+    sha="$(git ls-remote "https://github.com/$repo.git" HEAD 2>/dev/null | awk 'NR == 1 { print $1 }')"
+    if [[ -z "$sha" ]]; then
+      echo "cannot resolve HEAD of $repo" >&2
+      exit 1
+    fi
+    payload+=$'\n'"$repo $sha"
+  done
+  echo "cores-$(printf '%s\n' "$payload" | git hash-object --stdin)"
+  exit 0
+fi
+
 mkdir -p "$JNI_LIBS" "$PROFILES" "$SOURCES"
 
 selected=("$@")
@@ -117,7 +143,8 @@ build_core() {
   cp "$profile" "$PROFILES/$id.json"
 }
 
-built=()
+selected_ids=()
+selected_repos=()
 for index in "${!CORE_IDS[@]}"; do
   id="${CORE_IDS[$index]}"
   if [[ ${#selected[@]} -gt 0 ]]; then
@@ -127,15 +154,113 @@ for index in "${!CORE_IDS[@]}"; do
     done
     [[ "$match" == 1 ]] || continue
   fi
-  if ! build_core "$id" "${CORE_REPOS[$index]}"; then
-    if [[ "${RETRODROID_SKIP_MISSING:-0}" == "1" ]]; then
-      echo "  skipping $id: no Android profile available yet" >&2
-      continue
+  selected_ids+=("$id")
+  selected_repos+=("${CORE_REPOS[$index]}")
+done
+
+if [[ ${#selected_ids[@]} -eq 0 ]]; then
+  echo "No cores matched: ${selected[*]}" >&2
+  exit 1
+fi
+
+# CI sets this when the workflow restored a core cache; verify the cached
+# profiles and libraries are complete and skip compiling if so.
+if [[ "${RETRODROID_CORES_CACHED:-0}" == "1" ]]; then
+  cache_ok=1
+  for id in "${selected_ids[@]}"; do
+    profile="$PROFILES/$id.json"
+    if [[ ! -f "$profile" ]]; then
+      echo "Cached core builds are missing $profile" >&2
+      cache_ok=0
+      break
     fi
+    so="$(sed -n 's/.*"so_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$profile" | head -n 1)"
+    if [[ -z "$so" ]]; then
+      echo "Cached core profile $profile has no so_name" >&2
+      cache_ok=0
+      break
+    fi
+    for abi in arm64-v8a x86_64; do
+      if [[ ! -f "$JNI_LIBS/$abi/$so" ]]; then
+        echo "Cached core builds are missing $abi/$so" >&2
+        cache_ok=0
+        break
+      fi
+    done
+    [[ "$cache_ok" == "1" ]] || break
+  done
+  if [[ "$cache_ok" == "1" ]]; then
+    echo "==> using cached core builds"
+    node "$ROOT/scripts/gen-registry.mjs"
+    exit 0
+  fi
+  echo "Cached core builds are incomplete; rebuilding" >&2
+fi
+
+# Cores are independent, so build several at once. Each core's output is
+# captured to a log and replayed in order once the builds finish.
+JOBS="${RETRODROID_CORES_JOBS:-}"
+if [[ -z "$JOBS" ]]; then
+  JOBS=2
+  if command -v nproc >/dev/null 2>&1; then
+    JOBS="$(nproc)"
+  elif command -v sysctl >/dev/null 2>&1; then
+    JOBS="$(sysctl -n hw.ncpu 2>/dev/null || echo 2)"
+  fi
+  if (( JOBS > 4 )); then
+    JOBS=4
+  fi
+  if (( JOBS < 1 )); then
+    JOBS=1
+  fi
+fi
+
+log_dir="$(mktemp -d)"
+trap 'rm -rf "$log_dir"' EXIT
+
+pids=()
+for index in "${!selected_ids[@]}"; do
+  id="${selected_ids[$index]}"
+  repo="${selected_repos[$index]}"
+  (
+    if build_core "$id" "$repo" >"$log_dir/$id.log" 2>&1; then
+      echo 0 >"$log_dir/$id.status"
+    else
+      echo 1 >"$log_dir/$id.status"
+    fi
+  ) &
+  pids+=("$!")
+  while (( $(jobs -rp | wc -l) >= JOBS )); do
+    sleep 0.2
+  done
+done
+for pid in "${pids[@]}"; do
+  wait "$pid" || true
+done
+
+built=()
+failed=()
+for id in "${selected_ids[@]}"; do
+  if [[ -f "$log_dir/$id.log" ]]; then
+    cat "$log_dir/$id.log"
+  fi
+  if [[ "$(cat "$log_dir/$id.status" 2>/dev/null || echo 1)" == "0" ]]; then
+    built+=("$id")
+  else
+    failed+=("$id")
+  fi
+done
+
+if [[ ${#failed[@]} -gt 0 ]]; then
+  if [[ "${RETRODROID_SKIP_MISSING:-0}" == "1" ]]; then
+    for id in "${failed[@]}"; do
+      echo "  skipping $id: no Android profile available yet" >&2
+    done
+  else
+    echo "Core build failed: ${failed[*]}" >&2
     exit 1
   fi
-  built+=("$id")
-done
+fi
 
 if [[ ${#built[@]} -eq 0 ]]; then
   echo "No cores matched: ${selected[*]}" >&2

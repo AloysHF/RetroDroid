@@ -1,0 +1,66 @@
+name: Build APKs
+description: >
+  Install the Android and Rust toolchains, build the frontend, cores and APKs.
+  Previously built core libraries are restored from the Actions cache when no
+  core repository has changed.
+
+inputs:
+  task:
+    description: Gradle task passed to scripts/build-apk.sh
+    required: false
+    default: assembleRelease
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: "21"
+        cache: gradle
+
+    - name: Android SDK
+      shell: bash
+      run: |
+        SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+        TOOLS="$(ls -d "$SDK"/cmdline-tools/*/bin | head -1)"
+        yes | "$TOOLS/sdkmanager" --licenses > /dev/null || true
+        "$TOOLS/sdkmanager" --install \
+          "platforms;android-37.0" "build-tools;36.0.0" "ndk;27.2.12479018" > /dev/null
+        echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+        echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: aarch64-linux-android,x86_64-linux-android
+
+    - uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: ". -> target"
+
+    - uses: taiki-e/install-action@v2
+      with:
+        tool: cargo-ndk
+
+    - name: Resolve core build cache key
+      id: cores
+      shell: bash
+      run: echo "key=$(./scripts/build-cores.sh --cache-key)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore core builds
+      id: core-cache
+      uses: actions/cache@v4
+      with:
+        path: |
+          android/app/src/main/jniLibs
+          build/cores
+        key: ${{ steps.cores.outputs.key }}
+
+    - name: Build APKs
+      shell: bash
+      env:
+        RETRODROID_SKIP_MISSING: "1"
+        RETRODROID_CORES_CACHED: ${{ steps.core-cache.outputs.cache-hit == 'true' && '1' || '0' }}
+      run: |
+        export ANDROID_NDK_HOME="$(ls -d "$ANDROID_SDK_ROOT"/ndk/* | sort -V | tail -1)"
+        ./scripts/build-apk.sh "${{ inputs.task }}"
