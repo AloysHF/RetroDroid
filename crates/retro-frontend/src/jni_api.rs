@@ -81,6 +81,15 @@ pub extern "system" fn Java_com_aloyshf_retrodroid_core_NativeCore_nativeSetLang
 }
 
 #[no_mangle]
+pub extern "system" fn Java_com_aloyshf_retrodroid_core_NativeCore_nativeSetHostOrientation(
+    _env: EnvUnowned,
+    _class: JClass,
+    landscape: jboolean,
+) {
+    env::set_host_orientation(landscape != JNI_FALSE);
+}
+
+#[no_mangle]
 pub extern "system" fn Java_com_aloyshf_retrodroid_core_NativeCore_nativeLoadCore<'local>(
     mut env: EnvUnowned<'local>,
     _class: JClass<'local>,

@@ -55,8 +55,8 @@
       "noGame": false,
       "bootOptions": [],
       "notes": {
-        "en": "Loads .cbe Coolbar applications. Uses a phone keypad: D-pad, Confirm, soft keys and Select for the number layer. Most titles present a 240x400 portrait screen; landscape titles rotate automatically. An optional coolbaremu/coolbaremu_orientation.csv support file covers titles outside the built-in profile.",
-        "zh": "加载 .cbe 酷吧应用。操作对应手机键盘：方向键、确认键、左右软键，按住 Select 切换数字层。多数游戏为 240x400 竖屏，横屏游戏会自动旋转。可用可选的 coolbaremu/coolbaremu_orientation.csv 支持文件补充内置列表之外的横屏游戏。"
+        "en": "Loads .cbe Coolbar applications. Uses a phone keypad: D-pad, Confirm, soft keys and Select for the number layer. Most titles present a 240x400 portrait screen; landscape titles rotate automatically. The virtual keypad sits below the screen in portrait and moves to side rails when the host display is held in landscape. An optional coolbaremu/coolbaremu_orientation.csv support file covers titles outside the built-in profile.",
+        "zh": "加载 .cbe 酷吧应用。操作对应手机键盘：方向键、确认键、左右软键，按住 Select 切换数字层。多数游戏为 240x400 竖屏，横屏游戏会自动旋转。虚拟键盘在竖屏时位于画面下方，手机横屏时自动移到画面左右两侧。可用可选的 coolbaremu/coolbaremu_orientation.csv 支持文件补充内置列表之外的横屏游戏。"
       }
     },
     {
@@ -450,8 +450,8 @@
       "noGame": false,
       "bootOptions": [],
       "notes": {
-        "en": "Runs Sky-mobi mythroad (MRP) .mrp applications with a 240x320 RGB565 screen and feature-phone key mapping. Experimental: the MiniJ VM is not implemented yet.",
-        "zh": "运行斯凯 mythroad（MRP）平台的 .mrp 应用，240x320 RGB565 屏幕与功能机按键映射。实验性：MiniJ 虚拟机尚未实现。"
+        "en": "Runs Sky-mobi mythroad (MRP) .mrp applications with a 240x320 RGB565 screen and feature-phone key mapping. Enable the Virtual Phone Keypad core option to draw the keypad below the screen in portrait, or on side rails flanking the guest when the host display is held in landscape; RetroDroid hides its own overlay then. Experimental: the MiniJ VM is not implemented yet.",
+        "zh": "运行斯凯 mythroad（MRP）平台的 .mrp 应用，240x320 RGB565 屏幕与功能机按键映射。开启“虚拟手机键盘”核心选项后，竖屏时键盘位于画面下方，手机横屏时自动移到画面左右两侧，此时 RetroDroid 会隐藏自带按键层。实验性：MiniJ 虚拟机尚未实现。"
       }
     },
     {
@@ -475,8 +475,8 @@
       "noGame": false,
       "bootOptions": [],
       "notes": {
-        "en": "Loads .app SnowFish applications. Uses a phone keypad: D-pad, Confirm, soft keys and Select for the number layer. Titles present a 240x320 portrait screen. An optional sibling resource file next to the content (content-stem.pak/.res, or a single .pak/res-named file) is served to games that request one. Enable the virtual keypad core option to draw the phone keypad below the screen and drive it by touch; RetroDroid hides its own overlay then.",
-        "zh": "加载 .app 雪鲤鱼应用。操作对应手机键盘：方向键、确认键、左右软键，按住 Select 切换数字层。游戏为 240x320 竖屏。若内容旁存在资源文件（与内容同名的 .pak/.res，或唯一的 .pak/res 命名文件），会自动提供给需要它的游戏。开启虚拟键盘核心选项后可在屏幕下方绘制手机键盘并触控操作，此时 RetroDroid 会隐藏自带按键层。"
+        "en": "Loads .app SnowFish applications. Uses a phone keypad: D-pad, Confirm, soft keys and Select for the number layer. Titles present a 240x320 portrait screen and receive guest pen/touch events from the pointer on the game screen. An optional sibling resource file next to the content (content-stem.pak/.res, or a single .pak/res-named file) is served to games that request one. Enable the virtual keypad core option to draw the phone keypad below the screen in portrait, or on side rails flanking the guest when the host display is held in landscape, and drive it by touch; RetroDroid hides its own overlay then.",
+        "zh": "加载 .app 雪鲤鱼应用。操作对应手机键盘：方向键、确认键、左右软键，按住 Select 切换数字层。游戏为 240x320 竖屏，指针在游戏画面上会向 Guest 发送触摸/笔事件。若内容旁存在资源文件（与内容同名的 .pak/.res，或唯一的 .pak/res 命名文件），会自动提供给需要它的游戏。开启虚拟键盘核心选项后，竖屏时在画面下方、手机横屏时在画面左右两侧绘制手机键盘并可触控操作，此时 RetroDroid 会隐藏自带按键层。"
       }
     },
     {
@@ -500,8 +500,8 @@
       "noGame": false,
       "bootOptions": [],
       "notes": {
-        "en": "Runs Vogins VRE / MediaTek MRE (VXP) applications with an RGB565 screen, feature-phone key mapping, pen input and save states. The Virtual Phone Keypad core option draws a self-contained keypad below the screen; RetroDroid hides its own overlay while it is enabled. Experimental: compatibility is limited and guest audio is not available yet.",
-        "zh": "运行沃勤 VRE / 联发科 MRE（VXP）平台的应用，RGB565 屏幕、功能机按键映射、触控笔输入与即时存档。开启“虚拟手机键盘”核心选项后会在屏幕下方绘制自带键盘，此时 RetroDroid 会隐藏自身覆盖层。实验性：兼容性有限，暂不支持游戏音频。"
+        "en": "Runs Vogins VRE / MediaTek MRE (VXP) applications with an RGB565 screen, feature-phone key mapping, pen input and save states. The Virtual Phone Keypad core option draws a self-contained keypad below the screen in portrait, or on side rails flanking the guest when the host display is held in landscape; RetroDroid hides its own overlay while it is enabled. Experimental: compatibility is limited and guest audio is not available yet.",
+        "zh": "运行沃勤 VRE / 联发科 MRE（VXP）平台的应用，RGB565 屏幕、功能机按键映射、触控笔输入与即时存档。开启“虚拟手机键盘”核心选项后，竖屏时在画面下方、手机横屏时在画面左右两侧绘制自带键盘，此时 RetroDroid 会隐藏自身覆盖层。实验性：兼容性有限，暂不支持游戏音频。"
       }
     },
     {
@@ -519,12 +519,13 @@
       ],
       "firmware": [],
       "input": "dpad-ab-lr-select",
+      "controlsOption": "zmaeeemu_virtual_keypad",
       "orientation": "portrait",
       "noGame": false,
       "bootOptions": [],
       "notes": {
-        "en": "Open the unpacked .app with its resource directory intact.",
-        "zh": "请加载解包后的 .app 文件，并保留配套资源目录。"
+        "en": "Open the unpacked .app with its resource directory intact. Enable the Virtual Phone Keypad core option to draw the phone keypad below the screen in portrait, or on side rails flanking the guest when the host display is held in landscape; RetroDroid hides its own overlay then.",
+        "zh": "请加载解包后的 .app 文件，并保留配套资源目录。开启“虚拟手机键盘”核心选项后，竖屏时键盘位于画面下方，手机横屏时自动移到画面左右两侧，此时 RetroDroid 会隐藏自带按键层。"
       }
     },
     {
@@ -543,12 +544,13 @@
       ],
       "firmware": [],
       "input": "dpad-abcd-select",
+      "controlsOption": "jraemu_virtual_keypad",
       "orientation": "portrait",
       "noGame": false,
       "bootOptions": [],
       "notes": {
-        "en": "Runs MTK apple/JRA (.jra and .zip) feature-phone applications with a portrait screen and phone keypad mapping.",
-        "zh": "运行联发科 apple/JRA 平台的功能机应用（.jra 与 .zip），使用竖屏画面与手机键盘映射。"
+        "en": "Runs MTK apple/JRA (.jra and .zip) feature-phone applications with a portrait screen, phone keypad mapping, guest pen/touch input on the game screen and an optional virtual keypad. The keypad sits below the screen in portrait and moves to side rails flanking the guest when the host display is held in landscape.",
+        "zh": "运行联发科 apple/JRA 平台的功能机应用（.jra 与 .zip），使用竖屏画面与手机键盘映射，游戏画面支持 Guest 触摸/笔输入，并可启用虚拟键盘：竖屏时位于画面下方，手机横屏时自动移到画面左右两侧。"
       }
     }
   ]

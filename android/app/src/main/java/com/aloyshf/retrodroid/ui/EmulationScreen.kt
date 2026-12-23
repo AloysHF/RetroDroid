@@ -1,5 +1,6 @@
 package com.aloyshf.retrodroid.ui
 
+import android.content.res.Configuration
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.SurfaceHolder
@@ -55,6 +56,7 @@ import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -291,6 +293,14 @@ fun EmulationScreen(
         onDispose {
             activity?.requestedOrientation = prefs.screenOrientation().resolve(null)
         }
+    }
+
+    // Tell cores how the phone itself is held, so self-drawn keypads follow
+    // the host display even when the guest screen is portrait-only.
+    val hostLandscape =
+        LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    LaunchedEffect(hostLandscape) {
+        NativeCore.nativeSetHostOrientation(hostLandscape)
     }
 
     DisposableEffect(Unit) {
