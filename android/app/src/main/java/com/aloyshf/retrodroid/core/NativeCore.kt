@@ -11,7 +11,7 @@ object NativeCore {
         System.loadLibrary("retro_frontend")
     }
 
-    external fun nativeInit()
+    external fun nativeInit(tempDir: String)
     external fun nativeSetLanguage(language: Int)
     external fun nativeSetHostOrientation(landscape: Boolean)
 
