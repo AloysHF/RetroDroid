@@ -61,13 +61,25 @@ fn with_env<'local, T>(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_aloyshf_retrodroid_core_NativeCore_nativeInit(
-    _env: EnvUnowned,
-    _class: JClass,
+pub extern "system" fn Java_com_aloyshf_retrodroid_core_NativeCore_nativeInit<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    temp_dir: JString<'local>,
 ) {
-    let _ = std::panic::catch_unwind(|| {
-        init_logging();
-        log::info!("RetroDroid frontend {} ready", env!("CARGO_PKG_VERSION"));
+    with_env(&mut env, |env| {
+        let temp_dir = read_string(env, &temp_dir).unwrap_or_default();
+        let _ = std::panic::catch_unwind(|| {
+            init_logging();
+            if !temp_dir.is_empty() {
+                // Older Android releases leave TMPDIR unset, so std::env::temp_dir()
+                // falls back to /data/local/tmp, which an app cannot write. Point
+                // it at the app-private cache directory so cores that extract
+                // archives (for example Native32 ZIP packages) get a writable root.
+                std::env::set_var("TMPDIR", &temp_dir);
+                log::info!("Temporary directory: {temp_dir}");
+            }
+            log::info!("RetroDroid frontend {} ready", env!("CARGO_PKG_VERSION"));
+        });
     });
 }
 

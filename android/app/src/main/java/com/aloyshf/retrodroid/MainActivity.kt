@@ -57,6 +57,7 @@ import com.aloyshf.retrodroid.ui.RetroDroidTheme
 import com.aloyshf.retrodroid.ui.SettingsScreen
 import com.aloyshf.retrodroid.ui.SystemScreen
 import com.aloyshf.retrodroid.ui.UpdateAvailableDialog
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -79,7 +80,8 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
-        NativeCore.nativeInit()
+        val tempDir = File(cacheDir, "tmp").apply { mkdirs() }
+        NativeCore.nativeInit(tempDir.absolutePath)
         NativeCore.nativeSetLanguage(if (AppLocale.language(this).startsWith("zh")) 12 else 0)
         consumeLaunchIntent(intent)
         setContent {

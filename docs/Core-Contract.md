@@ -38,6 +38,10 @@ without per-app patches.
 - Archives (`.zip`) are passed to the core untouched only when the core lists
   `zip` in `valid_extensions` and can boot a package itself. Otherwise
   RetroDroid extracts the archive into the cache directory first.
+- Before loading any core RetroDroid points `TMPDIR` at an app-private cache
+  directory (`<cache>/tmp`), so a core that extracts content itself may use
+  `std::env::temp_dir()` / the `tempfile` crate freely. Other locations such as
+  `/tmp` or `/data/local/tmp` are not writable on Android.
 
 ### 1.2 Directories
 
