@@ -5,8 +5,8 @@ name: Nightly Build
 # waiting for a tagged version.
 #
 # Triggers:
-#   - Cron at 00:00 UTC (08:00 Beijing) every day, skipped when the current
-#     master HEAD already has a successful push-triggered run within 24h.
+#   - Cron at 00:00 UTC (08:00 Beijing) every day, skipped when the rolling
+#     `nightly-build` release already targets the current master HEAD.
 #   - Manual workflow_dispatch (always runs, as a fallback).
 #   - Every push to master: the `android` workflow builds the APKs and this
 #     workflow reuses its artifact, so the same commit is only built once.
@@ -67,11 +67,13 @@ jobs:
             echo "should_run=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          cutoff=$(date -u -d '24 hours ago' +%s)
-          n=$(gh api "repos/$REPO/actions/workflows/nightly-build.yml/runs?branch=master&event=workflow_run&status=success&per_page=100" \
-            --jq "[.workflow_runs[] | select(.head_sha==\"$SHA\" and (.created_at | fromdateiso8601) >= $cutoff)] | length")
-          if [ "$n" -gt 0 ]; then
-            echo "A successful push build for $SHA already exists in the last 24h; skipping."
+          # Skip only when the rolling release already points at this commit
+          # (published by a push build or an earlier scheduled run); checking
+          # the release itself avoids treating a run that skipped its jobs as
+          # a completed build.
+          target="$(gh release view nightly-build --repo "$REPO" --json targetCommitish --jq '.targetCommitish // ""' 2>/dev/null || true)"
+          if [ -n "$target" ] && [ "$target" = "$SHA" ]; then
+            echo "nightly-build already targets $SHA; skipping."
             echo "should_run=false" >> "$GITHUB_OUTPUT"
           else
             echo "should_run=true" >> "$GITHUB_OUTPUT"
@@ -99,7 +101,10 @@ jobs:
   release:
     name: Publish Nightly Release
     needs: [precheck, build]
-    if: needs.precheck.outputs.should_run == 'true' && (needs.precheck.outputs.publish_only == 'true' || needs.build.result == 'success')
+    # `always()` overrides the implicit success() gate: in publish_only mode
+    # the build job is intentionally skipped and the APKs come from the
+    # android run instead.
+    if: always() && !cancelled() && needs.precheck.result == 'success' && needs.precheck.outputs.should_run == 'true' && (needs.precheck.outputs.publish_only == 'true' || needs.build.result == 'success')
     runs-on: ubuntu-latest
     steps:
       - name: Compute version metadata
