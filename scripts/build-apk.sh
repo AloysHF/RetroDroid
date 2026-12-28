@@ -17,7 +17,11 @@ mkdir -p "$JNI_LIBS"
 )
 
 echo "==> cores"
-"$ROOT/scripts/build-cores.sh" "$@"
+if [[ "${RETRODROID_SKIP_CORES:-0}" == "1" ]]; then
+  node "$ROOT/scripts/gen-registry.mjs"
+else
+  "$ROOT/scripts/build-cores.sh" "$@"
+fi
 
 echo "==> apk"
 cd "$ROOT/android"
