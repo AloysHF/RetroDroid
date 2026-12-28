@@ -29,6 +29,26 @@ CORE_REPOS=(
   "AloysHF/JraEmu"
 )
 
+core_revisions() {
+  for repo in "${CORE_REPOS[@]}"; do
+    sha="$(git ls-remote "https://github.com/$repo.git" HEAD 2>/dev/null | awk 'NR == 1 { print $1 }')"
+    if [[ -z "$sha" ]]; then
+      echo "cannot resolve HEAD of $repo" >&2
+      return 1
+    fi
+    echo "$repo $sha"
+  done
+}
+
+# Prints a key covering only the HEAD commit of every core repository. The
+# nightly workflow uses it to tell whether any core has changed since the
+# published release.
+if [[ "${1:-}" == "--core-revisions" ]]; then
+  revisions="$(core_revisions)"
+  echo "cores-$(printf '%s\n' "$revisions" | git hash-object --stdin)"
+  exit 0
+fi
+
 if [[ -f "$ROOT/cores/local.env" ]]; then
   # shellcheck disable=SC1091
   source "$ROOT/cores/local.env"
@@ -64,14 +84,7 @@ if [[ "${1:-}" == "--cache-key" ]]; then
   payload="$(git hash-object "$0")"
   payload+=$'\n'"$(rustc --version 2>/dev/null || echo "rustc unavailable")"
   payload+=$'\n'"ndk $ndk_rev"
-  for repo in "${CORE_REPOS[@]}"; do
-    sha="$(git ls-remote "https://github.com/$repo.git" HEAD 2>/dev/null | awk 'NR == 1 { print $1 }')"
-    if [[ -z "$sha" ]]; then
-      echo "cannot resolve HEAD of $repo" >&2
-      exit 1
-    fi
-    payload+=$'\n'"$repo $sha"
-  done
+  payload+=$'\n'"$(core_revisions)"
   echo "cores-$(printf '%s\n' "$payload" | git hash-object --stdin)"
   exit 0
 fi
