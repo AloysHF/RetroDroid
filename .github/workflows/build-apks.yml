@@ -1,0 +1,121 @@
+name: build-apks
+
+# Reusable workflow that builds every bundled core in its own matrix job and
+# then assembles the frontend and APKs.
+#
+# Each core has its own Actions cache entry keyed on that core repository's
+# HEAD plus the build script, Rust toolchain and NDK revision, so updating one
+# core only recompiles that core while the other cores are restored from cache
+# and their artifacts are merged in the assemble job.
+
+on:
+  workflow_call:
+    inputs:
+      task:
+        description: Gradle task passed to scripts/build-apk.sh
+        required: false
+        type: string
+        default: assembleRelease
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    name: Discover cores
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: List cores
+        id: list
+        shell: bash
+        run: echo "matrix=$(./scripts/build-cores.sh --matrix)" >> "$GITHUB_OUTPUT"
+
+  cores:
+    name: Core ${{ matrix.id }}
+    needs: discover
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/core-toolchain
+
+      - name: Resolve core cache key
+        id: key
+        shell: bash
+        run: echo "key=$(./scripts/build-cores.sh --core-cache-key '${{ matrix.id }}')" >> "$GITHUB_OUTPUT"
+
+      - name: Restore core build
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            android/app/src/main/jniLibs
+            build/cores
+          key: ${{ steps.key.outputs.key }}
+
+      - name: Build core
+        continue-on-error: true
+        shell: bash
+        env:
+          RETRODROID_SKIP_MISSING: "1"
+          RETRODROID_SKIP_REGISTRY: "1"
+          RETRODROID_CORES_CACHED: ${{ steps.cache.outputs.cache-hit == 'true' && '1' || '0' }}
+        run: |
+          export ANDROID_NDK_HOME="$(ls -d "$ANDROID_SDK_ROOT"/ndk/* | sort -V | tail -1)"
+          ./scripts/build-cores.sh "${{ matrix.id }}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: core-${{ matrix.id }}
+          path: |
+            android/app/src/main/jniLibs/arm64-v8a/*.so
+            android/app/src/main/jniLibs/x86_64/*.so
+            build/cores/${{ matrix.id }}.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  apk:
+    name: Assemble APK
+    needs: cores
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - uses: ./.github/actions/core-toolchain
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+
+      - name: Download core artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: core-*
+          merge-multiple: true
+
+      - name: Build APKs
+        shell: bash
+        env:
+          RETRODROID_SKIP_CORES: "1"
+        run: |
+          export ANDROID_NDK_HOME="$(ls -d "$ANDROID_SDK_ROOT"/ndk/* | sort -V | tail -1)"
+          ./scripts/build-apk.sh "${{ inputs.task }}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: retrodroid-apks
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

@@ -9,21 +9,20 @@ permissions:
   contents: write
 
 jobs:
-  apk:
-    name: Build & Publish APKs
+  build:
+    uses: ./.github/workflows/build-apks.yml
+    with:
+      task: assembleRelease
+
+  release:
+    name: Create Release
+    needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: ./.github/actions/build-apks
-        with:
-          task: assembleRelease
-
-      - uses: actions/upload-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: retrodroid-apks
-          path: android/app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
+          path: release-assets
 
       - name: Create Release
         uses: softprops/action-gh-release@v3
@@ -42,6 +41,6 @@ jobs:
             - `app-x86_64-release.apk`: x86_64 emulators and Chromebooks.
 
             All APKs bundle every emulator core; nothing is downloaded at runtime.
-          files: android/app/build/outputs/apk/release/*.apk
+          files: release-assets/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

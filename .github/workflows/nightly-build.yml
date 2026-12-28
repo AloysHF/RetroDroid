@@ -6,7 +6,8 @@ name: Nightly Build
 #
 # Triggers:
 #   - Cron at 00:00 UTC (08:00 Beijing) every day, skipped when the rolling
-#     `nightly-build` release already targets the current master HEAD.
+#     `nightly-build` release already targets the current master HEAD with
+#     the same core revisions.
 #   - Manual workflow_dispatch (always runs, as a fallback).
 #   - Every push to master: the `android` workflow builds the APKs and this
 #     workflow reuses its artifact, so the same commit is only built once.
@@ -38,7 +39,12 @@ jobs:
     outputs:
       should_run: ${{ steps.check.outputs.should_run }}
       publish_only: ${{ steps.check.outputs.publish_only }}
+      core_key: ${{ steps.check.outputs.core_key }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
       - name: Check trigger
         id: check
         shell: bash
@@ -50,6 +56,8 @@ jobs:
           RUN_EVENT: ${{ github.event.workflow_run.event }}
           RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
         run: |
+          core_key="$(./scripts/build-cores.sh --core-revisions)"
+          echo "core_key=$core_key" >> "$GITHUB_OUTPUT"
           if [ "$EVENT" = "workflow_run" ]; then
             # Only publish for successful master pushes; reuse the APKs that
             # the android workflow already built for this commit.
@@ -68,12 +76,15 @@ jobs:
             exit 0
           fi
           # Skip only when the rolling release already points at this commit
-          # (published by a push build or an earlier scheduled run); checking
-          # the release itself avoids treating a run that skipped its jobs as
-          # a completed build.
+          # with the same core revisions (published by a push build or an
+          # earlier run); checking the release itself avoids treating a run
+          # that skipped its jobs as a completed build, and comparing core
+          # revisions lets a core update trigger a rebuild without a new
+          # RetroDroid commit.
           target="$(gh release view nightly-build --repo "$REPO" --json targetCommitish --jq '.targetCommitish // ""' 2>/dev/null || true)"
-          if [ -n "$target" ] && [ "$target" = "$SHA" ]; then
-            echo "nightly-build already targets $SHA; skipping."
+          body="$(gh release view nightly-build --repo "$REPO" --json body --jq '.body // ""' 2>/dev/null || true)"
+          if [ -n "$target" ] && [ "$target" = "$SHA" ] && printf '%s\n' "$body" | grep -Fq "Core revisions: \`$core_key\`"; then
+            echo "nightly-build already targets $SHA with $core_key; skipping."
             echo "should_run=false" >> "$GITHUB_OUTPUT"
           else
             echo "should_run=true" >> "$GITHUB_OUTPUT"
@@ -83,20 +94,9 @@ jobs:
     name: Build APKs
     needs: precheck
     if: needs.precheck.outputs.should_run == 'true' && needs.precheck.outputs.publish_only != 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: ./.github/actions/build-apks
-        with:
-          task: assembleRelease
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: retrodroid-apks
-          path: android/app/build/outputs/apk/release/*.apk
-          retention-days: 7
-          if-no-files-found: error
+    uses: ./.github/workflows/build-apks.yml
+    with:
+      task: assembleRelease
 
   release:
     name: Publish Nightly Release
@@ -141,6 +141,7 @@ jobs:
           DATETIME: ${{ steps.ver.outputs.DATETIME }}
           SHORT_SHA: ${{ steps.ver.outputs.SHORT_SHA }}
           SHA: ${{ steps.ver.outputs.SHA }}
+          CORE_KEY: ${{ needs.precheck.outputs.core_key }}
         shell: bash
         run: |
           gh release delete nightly-build --repo "$REPO" --yes --cleanup-tag 2>/dev/null || true
@@ -151,6 +152,7 @@ jobs:
 
           - Built: $DATETIME
           - Commit: [\`$SHORT_SHA\`](https://github.com/$REPO/commit/$SHA)
+          - Core revisions: \`$CORE_KEY\`
           - Universal APK plus per-ABI APKs for \`arm64-v8a\` and \`x86_64\`
           - All nine emulator cores are bundled; nothing is downloaded at runtime
 

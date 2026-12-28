@@ -57,10 +57,11 @@ Pushing the tag triggers `.github/workflows/release.yml`, which:
 
 1. **Builds the frontend library** (`retro-frontend`) for `arm64-v8a` and
    `x86_64` via `cargo ndk`
-2. **Builds the bundled emulator cores** with `scripts/build-cores.sh` — all
-   fourteen cores ship inside the APK, nothing is downloaded at runtime. If a
-   core cannot be built, it is skipped (`RETRODROID_SKIP_MISSING=1`) so one
-   broken core does not block the release
+2. **Builds the bundled emulator cores** — each of the fourteen cores runs in
+   its own matrix job with `scripts/build-cores.sh`; all fourteen ship inside
+   the APK, nothing is downloaded at runtime. If a core cannot be built, it is
+   skipped (`RETRODROID_SKIP_MISSING=1`) so one broken core does not block the
+   release
 3. **Builds the release APKs** with `./scripts/build-apk.sh assembleRelease`
 4. **Creates a draft GitHub Release** with:
    - Auto-generated release notes (PRs and commits since the previous tag)
@@ -94,12 +95,13 @@ rolling `nightly-build` prerelease:
 - On pushes to `master` the APKs are built once by the `android` workflow and
   the nightly workflow reuses that run's artifact; the scheduled/manual path
   builds its own
-- CI restores previously built core libraries from the Actions cache, keyed
-  on the HEAD commit of every core repository plus the build script, Rust
-  toolchain and NDK revision, so RetroDroid-only changes skip compiling the
-  cores
-- `scripts/build-cores.sh` builds cores in parallel (override with
-  `RETRODROID_CORES_JOBS`)
+- CI builds each core in its own matrix job (`build-apks.yml` reusable
+  workflow) and caches each core's compiled library and profile separately,
+  keyed on that repository's HEAD plus the build script, Rust toolchain and
+  NDK revision; updating one core only rebuilds that core, and RetroDroid-only
+  changes restore every core from cache
+- `scripts/build-cores.sh` can still build several cores in parallel locally
+  (override with `RETRODROID_CORES_JOBS`)
 - The previous `nightly-build` release and tag are deleted and recreated, so
   it always reflects HEAD
 - Always **signed with the debug key** — users must uninstall a release build

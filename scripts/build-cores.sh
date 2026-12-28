@@ -29,6 +29,47 @@ CORE_REPOS=(
   "AloysHF/JraEmu"
 )
 
+core_head() {
+  local repo="$1" sha
+  sha="$(git ls-remote "https://github.com/$repo.git" HEAD 2>/dev/null | awk 'NR == 1 { print $1 }')"
+  if [[ -z "$sha" ]]; then
+    echo "cannot resolve HEAD of $repo" >&2
+    return 1
+  fi
+  echo "$sha"
+}
+
+core_revisions() {
+  local repo sha
+  for repo in "${CORE_REPOS[@]}"; do
+    sha="$(core_head "$repo")" || return 1
+    echo "$repo $sha"
+  done
+}
+
+# Prints a JSON matrix of every core ({include: [{id, repo}]}) for the CI
+# workflow that builds each core in its own job.
+if [[ "${1:-}" == "--matrix" ]]; then
+  printf '{"include":['
+  for index in "${!CORE_IDS[@]}"; do
+    if (( index > 0 )); then
+      printf ','
+    fi
+    printf '{"id":"%s","repo":"%s"}' "${CORE_IDS[$index]}" "${CORE_REPOS[$index]}"
+  done
+  printf ']}\n'
+  exit 0
+fi
+
+# Prints a key covering only the HEAD commit of every core repository. The
+# nightly workflow uses it to tell whether any core has changed since the
+# published release.
+if [[ "${1:-}" == "--core-revisions" ]]; then
+  revisions="$(core_revisions)"
+  echo "cores-$(printf '%s\n' "$revisions" | git hash-object --stdin)"
+  exit 0
+fi
+
 if [[ -f "$ROOT/cores/local.env" ]]; then
   # shellcheck disable=SC1091
   source "$ROOT/cores/local.env"
@@ -50,29 +91,41 @@ if [[ -z "${ANDROID_NDK_HOME:-}" || ! -d "$ANDROID_NDK_HOME" ]]; then
   exit 1
 fi
 
-# Prints a key covering everything that affects the compiled core libraries:
-# this script, the Rust toolchain, the NDK revision and the HEAD commit of
-# every core repository. CI uses it to reuse previously built cores.
-if [[ "${1:-}" == "--cache-key" ]]; then
-  ndk_rev="unknown"
+ndk_revision() {
+  local rev="unknown"
   if [[ -f "$ANDROID_NDK_HOME/source.properties" ]]; then
-    rev="$(sed -n 's/^Pkg\.Revision *= *//p' "$ANDROID_NDK_HOME/source.properties" | tr -d '\r' | head -n 1)"
-    if [[ -n "$rev" ]]; then
-      ndk_rev="$rev"
+    local parsed
+    parsed="$(sed -n 's/^Pkg\.Revision *= *//p' "$ANDROID_NDK_HOME/source.properties" | tr -d '\r' | head -n 1)"
+    if [[ -n "$parsed" ]]; then
+      rev="$parsed"
     fi
   fi
+  echo "$rev"
+}
+
+# Prints a cache key for a single core: this script, the Rust toolchain, the
+# NDK revision and that repository's HEAD commit. CI caches each core's
+# compiled library and profile under its own key so updating one core only
+# rebuilds that core.
+if [[ "${1:-}" == "--core-cache-key" ]]; then
+  want="${2:-}"
+  repo=""
+  for index in "${!CORE_IDS[@]}"; do
+    if [[ "${CORE_IDS[$index]}" == "$want" ]]; then
+      repo="${CORE_REPOS[$index]}"
+      break
+    fi
+  done
+  if [[ -z "$repo" ]]; then
+    echo "Unknown core: $want" >&2
+    exit 1
+  fi
+  sha="$(core_head "$repo")"
   payload="$(git hash-object "$0")"
   payload+=$'\n'"$(rustc --version 2>/dev/null || echo "rustc unavailable")"
-  payload+=$'\n'"ndk $ndk_rev"
-  for repo in "${CORE_REPOS[@]}"; do
-    sha="$(git ls-remote "https://github.com/$repo.git" HEAD 2>/dev/null | awk 'NR == 1 { print $1 }')"
-    if [[ -z "$sha" ]]; then
-      echo "cannot resolve HEAD of $repo" >&2
-      exit 1
-    fi
-    payload+=$'\n'"$repo $sha"
-  done
-  echo "cores-$(printf '%s\n' "$payload" | git hash-object --stdin)"
+  payload+=$'\n'"ndk $(ndk_revision)"
+  payload+=$'\n'"$repo $sha"
+  echo "core-$want-$(printf '%s\n' "$payload" | git hash-object --stdin)"
   exit 0
 fi
 
@@ -191,7 +244,9 @@ if [[ "${RETRODROID_CORES_CACHED:-0}" == "1" ]]; then
   done
   if [[ "$cache_ok" == "1" ]]; then
     echo "==> using cached core builds"
-    node "$ROOT/scripts/gen-registry.mjs"
+    if [[ "${RETRODROID_SKIP_REGISTRY:-0}" != "1" ]]; then
+      node "$ROOT/scripts/gen-registry.mjs"
+    fi
     exit 0
   fi
   echo "Cached core builds are incomplete; rebuilding" >&2
@@ -267,4 +322,6 @@ if [[ ${#built[@]} -eq 0 ]]; then
   exit 1
 fi
 
-node "$ROOT/scripts/gen-registry.mjs"
+if [[ "${RETRODROID_SKIP_REGISTRY:-0}" != "1" ]]; then
+  node "$ROOT/scripts/gen-registry.mjs"
+fi
