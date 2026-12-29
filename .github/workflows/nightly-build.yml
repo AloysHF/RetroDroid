@@ -5,7 +5,7 @@ name: Nightly Build
 # waiting for a tagged version.
 #
 # Triggers:
-#   - Cron at 00:00 UTC (08:00 Beijing) every day, skipped when the rolling
+#   - Cron at 10:00 UTC (18:00 Beijing) every day, skipped when the rolling
 #     `nightly-build` release already targets the current master HEAD with
 #     the same core revisions.
 #   - Manual workflow_dispatch (always runs, as a fallback).
@@ -14,7 +14,7 @@ name: Nightly Build
 
 on:
   schedule:
-    - cron: "0 0 * * *"
+    - cron: "0 10 * * *"
   workflow_dispatch:
   workflow_run:
     workflows: ["android"]
