@@ -130,21 +130,23 @@ fun SystemScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        MarqueeText(
-                            if (offersGames) {
-                                stringResource(R.string.games_title, system.name(language))
-                            } else {
-                                system.name(language)
-                            },
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        MarqueeText(
-                            if (offersGames) "ROMS/${system.id}" else "BIOS/${system.id}",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    MarqueePressArea {
+                        Column {
+                            MarqueeText(
+                                if (offersGames) {
+                                    stringResource(R.string.games_title, system.name(language))
+                                } else {
+                                    system.name(language)
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            MarqueeText(
+                                if (offersGames) "ROMS/${system.id}" else "BIOS/${system.id}",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 },
                 navigationIcon = {
@@ -286,54 +288,58 @@ private fun ModelRow(
     onOpenGames: () -> Unit,
 ) {
     val ready = state.ready
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
-            )
-            .clickable(onClick = onSelect)
-            .padding(end = 8.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = onSelect)
-        Column(Modifier.weight(1f)) {
-            Text(option.label, style = MaterialTheme.typography.bodyMedium)
-            MarqueeText(
-                "BIOS/${system.id}/${option.folder}",
-                style = MaterialTheme.typography.labelSmall,
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            MarqueeText(
-                if (ready) {
-                    stringResource(R.string.model_firmware_ready)
-                } else {
-                    stringResource(
-                        R.string.model_firmware_missing,
-                        state.missingRequired.joinToString(", ") { File(it.file).name },
-                    )
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-            )
-            if (state.missingOptional.isNotEmpty()) {
-                // Optional dumps never block the boot, so they are listed apart
-                // from the required ones and do not colour the row as an error.
+    val press = rememberMarqueePressState()
+    MarqueePressScope(press) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(
+                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
+                )
+                .marqueePress(press)
+                .clickable { press.onClick(onSelect) }
+                .padding(end = 8.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(selected = selected, onClick = onSelect)
+            Column(Modifier.weight(1f)) {
+                Text(option.label, style = MaterialTheme.typography.bodyMedium)
                 MarqueeText(
-                    stringResource(
-                        R.string.model_firmware_optional,
-                        state.missingOptional.joinToString(", ") { File(it.file).name },
-                    ),
+                    "BIOS/${system.id}/${option.folder}",
                     style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                MarqueeText(
+                    if (ready) {
+                        stringResource(R.string.model_firmware_ready)
+                    } else {
+                        stringResource(
+                            R.string.model_firmware_missing,
+                            state.missingRequired.joinToString(", ") { File(it.file).name },
+                        )
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                )
+                if (state.missingOptional.isNotEmpty()) {
+                    // Optional dumps never block the boot, so they are listed apart
+                    // from the required ones and do not colour the row as an error.
+                    MarqueeText(
+                        stringResource(
+                            R.string.model_firmware_optional,
+                            state.missingOptional.joinToString(", ") { File(it.file).name },
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-        }
-        if (showGameEntry) {
-            TextButton(onClick = onOpenGames, contentPadding = PaddingValues(horizontal = 12.dp)) {
-                Text("${stringResource(R.string.pick_game)} ›", style = MaterialTheme.typography.labelLarge)
+            if (showGameEntry) {
+                TextButton(onClick = onOpenGames, contentPadding = PaddingValues(horizontal = 12.dp)) {
+                    Text("${stringResource(R.string.pick_game)} ›", style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
     }
