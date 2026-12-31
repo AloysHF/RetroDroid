@@ -53,7 +53,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.aloyshf.retrodroid.AppLocale
@@ -410,11 +409,9 @@ private fun SystemCard(
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(
+                MarqueeText(
                     system.name(language),
                     style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 val details = listOfNotNull(
                     system.manufacturer.takeIf { it.isNotBlank() },
@@ -423,26 +420,22 @@ private fun SystemCard(
                     system.extensions.takeIf { it.isNotEmpty() }?.joinToString(" · "),
                 ).joinToString("  ·  ")
                 if (details.isNotBlank()) {
-                    Text(
+                    MarqueeText(
                         details,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (models.isNotEmpty()) {
                     // Systems whose firmware comes in per-model dumps (WQX)
                     // list every supported model, not just the booted one.
-                    Text(
+                    MarqueeText(
                         models.joinToString(" · "),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(
+                MarqueeText(
                     when {
                         system.noGame -> stringResource(R.string.boot_firmware)
                         count != null -> pluralStringResource(R.plurals.folder_and_count, count, label, count)
@@ -450,8 +443,6 @@ private fun SystemCard(
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 if (firmwareMissing) {
                     Text(

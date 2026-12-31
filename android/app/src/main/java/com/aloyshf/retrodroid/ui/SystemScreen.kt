@@ -41,7 +41,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
 import com.aloyshf.retrodroid.AppLocale
@@ -132,23 +131,19 @@ fun SystemScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text(
+                        MarqueeText(
                             if (offersGames) {
                                 stringResource(R.string.games_title, system.name(language))
                             } else {
                                 system.name(language)
                             },
                             style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
-                        Text(
+                        MarqueeText(
                             if (offersGames) "ROMS/${system.id}" else "BIOS/${system.id}",
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = FontFamily.Monospace,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 },
@@ -305,15 +300,13 @@ private fun ModelRow(
         RadioButton(selected = selected, onClick = onSelect)
         Column(Modifier.weight(1f)) {
             Text(option.label, style = MaterialTheme.typography.bodyMedium)
-            Text(
+            MarqueeText(
                 "BIOS/${system.id}/${option.folder}",
                 style = MaterialTheme.typography.labelSmall,
                 fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
-            Text(
+            MarqueeText(
                 if (ready) {
                     stringResource(R.string.model_firmware_ready)
                 } else {
@@ -324,21 +317,17 @@ private fun ModelRow(
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
             if (state.missingOptional.isNotEmpty()) {
                 // Optional dumps never block the boot, so they are listed apart
                 // from the required ones and do not colour the row as an error.
-                Text(
+                MarqueeText(
                     stringResource(
                         R.string.model_firmware_optional,
                         state.missingOptional.joinToString(", ") { File(it.file).name },
                     ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
