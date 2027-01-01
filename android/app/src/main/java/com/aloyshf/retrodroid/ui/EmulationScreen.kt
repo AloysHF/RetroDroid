@@ -137,8 +137,14 @@ fun EmulationScreen(
     val screenshotSavedMessage = stringResource(R.string.screenshot_saved)
     val screenshotFailedMessage = stringResource(R.string.screenshot_failed)
 
-    val gameName = game?.name ?: "firmware"
-    val store = remember(game?.uri) {
+    // Firmware-only sessions have no content path, so key their save states by
+    // the boot model: otherwise every model of a model-based system shares one
+    // auto state and the resume prompt can restore another machine's snapshot.
+    val bootModel = system.bootOptions.firstOrNull()?.let { option ->
+        prefs.option(system.core, option.key, option.values.first())
+    }
+    val gameName = game?.name ?: bootModel?.let { "firmware_$it" } ?: "firmware"
+    val store = remember(game?.uri, gameName) {
         SaveStateStore(context, system.core, gameName, game?.uri ?: android.net.Uri.EMPTY)
     }
     val coreControls = system.controlsOption.isNotEmpty() &&
@@ -654,7 +660,11 @@ fun EmulationScreen(
         }
 
         if (optionsOpen) {
-            CoreOptionsDialog(core = system.core, onDismiss = { optionsOpen = false })
+            CoreOptionsDialog(
+                core = system.core,
+                excludeKeys = system.bootOptions.map { it.key }.toSet(),
+                onDismiss = { optionsOpen = false },
+            )
         }
 
         if (confirmExit) {
@@ -722,10 +732,17 @@ private fun GameSurface(modifier: Modifier, onSurfaceChanged: (android.view.Surf
 }
 
 @Composable
-private fun CoreOptionsDialog(core: String, onDismiss: () -> Unit) {
+private fun CoreOptionsDialog(
+    core: String,
+    excludeKeys: Set<String>,
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
     val prefs = remember { Prefs(context) }
+    // Boot options (machine model) take effect only on core load and have
+    // their own model page with firmware checks, so they are not live options.
     val options = remember { CoreOptions.parse(NativeCore.nativeOptions()) }
+        .filter { it.key !in excludeKeys }
     val selections = remember {
         mutableStateMapOf<String, String>().apply {
             options.forEach { put(it.key, it.selected) }
