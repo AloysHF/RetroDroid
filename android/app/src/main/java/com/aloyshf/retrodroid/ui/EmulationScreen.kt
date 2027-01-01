@@ -654,7 +654,11 @@ fun EmulationScreen(
         }
 
         if (optionsOpen) {
-            CoreOptionsDialog(core = system.core, onDismiss = { optionsOpen = false })
+            CoreOptionsDialog(
+                core = system.core,
+                excludeKeys = system.bootOptions.map { it.key }.toSet(),
+                onDismiss = { optionsOpen = false },
+            )
         }
 
         if (confirmExit) {
@@ -722,10 +726,17 @@ private fun GameSurface(modifier: Modifier, onSurfaceChanged: (android.view.Surf
 }
 
 @Composable
-private fun CoreOptionsDialog(core: String, onDismiss: () -> Unit) {
+private fun CoreOptionsDialog(
+    core: String,
+    excludeKeys: Set<String>,
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
     val prefs = remember { Prefs(context) }
+    // Boot options (machine model) take effect only on core load and have
+    // their own model page with firmware checks, so they are not live options.
     val options = remember { CoreOptions.parse(NativeCore.nativeOptions()) }
+        .filter { it.key !in excludeKeys }
     val selections = remember {
         mutableStateMapOf<String, String>().apply {
             options.forEach { put(it.key, it.selected) }
