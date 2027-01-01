@@ -49,7 +49,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aloyshf.retrodroid.AppLocale
 import com.aloyshf.retrodroid.R
@@ -186,25 +185,23 @@ fun GameListScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(
-                            if (picker) {
-                                stringResource(R.string.games_picker_title, system.name(language))
-                            } else {
-                                stringResource(R.string.games_title, system.name(language))
-                            },
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            folderPath,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    MarqueePressArea {
+                        Column {
+                            MarqueeText(
+                                if (picker) {
+                                    stringResource(R.string.games_picker_title, system.name(language))
+                                } else {
+                                    stringResource(R.string.games_title, system.name(language))
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            MarqueeText(
+                                folderPath,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 },
                 navigationIcon = {
@@ -469,37 +466,36 @@ private fun GameTile(
     showFolder: Boolean,
     onClick: () -> Unit,
 ) {
+    val press = rememberMarqueePressState()
     Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
+        onClick = { press.onClick(onClick) },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp).marqueePress(press),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(14.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column {
-                Text(
-                    entry.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                FolderHint(entry = entry, showFolder = showFolder)
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+        MarqueePressScope(press) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(14.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    gameMeta(entry, stat, compact = true),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text("▶", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                Column {
+                    MarqueeText(
+                        entry.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    FolderHint(entry = entry, showFolder = showFolder)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MarqueeText(
+                        gameMeta(entry, stat, compact = true),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text("▶", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                }
             }
         }
     }
@@ -512,35 +508,35 @@ private fun GameRow(
     showFolder: Boolean,
     onClick: () -> Unit,
 ) {
+    val press = rememberMarqueePressState()
     Card(
-        onClick = onClick,
+        onClick = { press.onClick(onClick) },
+        modifier = Modifier.marqueePress(press),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    entry.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                FolderHint(entry = entry, showFolder = showFolder)
-                val meta = gameMeta(entry, stat)
-                if (meta.isNotEmpty()) {
-                    Text(
-                        meta,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+        MarqueePressScope(press) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    MarqueeText(
+                        entry.name,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
+                    FolderHint(entry = entry, showFolder = showFolder)
+                    val meta = gameMeta(entry, stat)
+                    if (meta.isNotEmpty()) {
+                        MarqueeText(
+                            meta,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
+                Spacer(Modifier.width(8.dp))
+                Text("▶", color = MaterialTheme.colorScheme.primary)
             }
-            Spacer(Modifier.width(8.dp))
-            Text("▶", color = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -549,13 +545,11 @@ private fun GameRow(
 @Composable
 private fun FolderHint(entry: RomEntry, showFolder: Boolean) {
     if (!showFolder || entry.dir.isEmpty()) return
-    Text(
+    MarqueeText(
         "${entry.dir}/",
         style = MaterialTheme.typography.labelSmall,
         fontFamily = FontFamily.Monospace,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -596,29 +590,31 @@ private fun formatPlayTime(millis: Long): String {
 
 @Composable
 private fun FolderRow(name: String, count: Int, onClick: () -> Unit) {
+    val press = rememberMarqueePressState()
     Card(
-        onClick = onClick,
+        onClick = { press.onClick(onClick) },
+        modifier = Modifier.marqueePress(press),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "$name/",
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    pluralStringResource(R.plurals.game_count, count, count),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        MarqueePressScope(press) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    MarqueeText(
+                        "$name/",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        pluralStringResource(R.plurals.game_count, count, count),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Text("›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             }
-            Spacer(Modifier.width(8.dp))
-            Text("›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         }
     }
 }

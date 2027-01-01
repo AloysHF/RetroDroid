@@ -53,7 +53,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.aloyshf.retrodroid.AppLocale
@@ -372,93 +371,88 @@ private fun SystemCard(
     models: List<String>,
     onClick: () -> Unit,
 ) {
-    Card(
-        modifier = modifier,
-        onClick = onClick,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    val press = rememberMarqueePressState()
+    MarqueePressScope(press) {
+        Card(
+            modifier = modifier.marqueePress(press),
+            onClick = { press.onClick(onClick) },
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         ) {
-            Box(
-                modifier = Modifier.size(54.dp),
-                contentAlignment = Alignment.Center,
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
-                )
-                val logo = systemLogos[system.id]
-                if (logo != null) {
-                    Image(
-                        painter = painterResource(logo),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(54.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
                     )
-                } else {
-                    Text(
-                        system.shortName.take(2).uppercase(),
-                        color = MaterialTheme.colorScheme.primary,
+                    val logo = systemLogos[system.id]
+                    if (logo != null) {
+                        Image(
+                            painter = painterResource(logo),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit,
+                        )
+                    } else {
+                        Text(
+                            system.shortName.take(2).uppercase(),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    MarqueeText(
+                        system.name(language),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                     )
-                }
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    system.name(language),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val details = listOfNotNull(
-                    system.manufacturer.takeIf { it.isNotBlank() },
-                    // Firmware-only systems have no extensions; skip the
-                    // separator instead of leaving a dangling one.
-                    system.extensions.takeIf { it.isNotEmpty() }?.joinToString(" · "),
-                ).joinToString("  ·  ")
-                if (details.isNotBlank()) {
-                    Text(
-                        details,
+                    val details = listOfNotNull(
+                        system.manufacturer.takeIf { it.isNotBlank() },
+                        // Firmware-only systems have no extensions; skip the
+                        // separator instead of leaving a dangling one.
+                        system.extensions.takeIf { it.isNotEmpty() }?.joinToString(" · "),
+                    ).joinToString("  ·  ")
+                    if (details.isNotBlank()) {
+                        MarqueeText(
+                            details,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (models.isNotEmpty()) {
+                        // Systems whose firmware comes in per-model dumps (WQX)
+                        // list every supported model, not just the booted one.
+                        MarqueeText(
+                            models.joinToString(" · "),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    MarqueeText(
+                        when {
+                            system.noGame -> stringResource(R.string.boot_firmware)
+                            count != null -> pluralStringResource(R.plurals.folder_and_count, count, label, count)
+                            else -> label
+                        },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.primary,
                     )
-                }
-                if (models.isNotEmpty()) {
-                    // Systems whose firmware comes in per-model dumps (WQX)
-                    // list every supported model, not just the booted one.
-                    Text(
-                        models.joinToString(" · "),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Text(
-                    when {
-                        system.noGame -> stringResource(R.string.boot_firmware)
-                        count != null -> pluralStringResource(R.plurals.folder_and_count, count, label, count)
-                        else -> label
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (firmwareMissing) {
-                    Text(
-                        stringResource(R.string.firmware_not_ready),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                    if (firmwareMissing) {
+                        Text(
+                            stringResource(R.string.firmware_not_ready),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
             }
         }
