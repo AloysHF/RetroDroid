@@ -155,7 +155,7 @@
 
     <string name="about_title">关于 RetroDroid</string>
     <string name="about_version">版本 %1$s（%2$d）</string>
-    <string name="about_summary">版本、开源许可与源代码</string>
+    <string name="about_summary">版本、社区、开源许可与源代码</string>
     <string name="about_section_project">项目</string>
     <string name="about_project_body">RetroDroid 是一体化 Android libretro 前端。所有受支持掌机的模拟器核心随应用一同分发并随应用更新，无需额外下载核心。</string>
     <string name="about_section_licenses">开源许可</string>
@@ -163,7 +163,22 @@
     <string name="about_license_android">AndroidX 与 Jetpack Compose · Apache License 2.0</string>
     <string name="about_license_cores">内置的模拟器核心保留各自许可证（BSD-3-Clause 或 GPL-3.0）。</string>
     <string name="about_source">在 GitHub 上查看源代码</string>
+    <string name="about_section_community">社区</string>
+    <string name="about_qq_group">QQ 群</string>
+    <string name="about_qq_group_summary">群号 %1$s · 一键加群</string>
+    <string name="about_bilibili">B 站主页</string>
+    <string name="about_bilibili_summary">欢迎关注 RetroDroid</string>
     <string name="about_section_legal">法律声明</string>
+
+    <string name="welcome_title">欢迎使用 RetroDroid</string>
+    <string name="welcome_qq_title">加入 QQ 群</string>
+    <string name="welcome_qq_desc">一键加群 · 中文社区</string>
+    <string name="welcome_qq_number">群号：%1$s</string>
+    <string name="welcome_copy">复制</string>
+    <string name="welcome_bilibili_title">B 站主页</string>
+    <string name="welcome_bilibili_desc">欢迎关注 · 更新与教程</string>
+    <string name="welcome_daily_note">今日不再自动弹出</string>
+    <string name="community_group_copied">群号已复制</string>
 
     <string name="settings_section_updates">更新</string>
     <string name="update_check">检查更新</string>

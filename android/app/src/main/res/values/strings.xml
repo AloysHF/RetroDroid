@@ -155,7 +155,7 @@
 
     <string name="about_title">About RetroDroid</string>
     <string name="about_version">Version %1$s (%2$d)</string>
-    <string name="about_summary">Version, licenses and source code</string>
+    <string name="about_summary">Version, community, licenses and source code</string>
     <string name="about_section_project">Project</string>
     <string name="about_project_body">RetroDroid is an all-in-one libretro frontend for Android. Emulator cores for every supported handheld ship inside the app and update with it, so no core downloads are needed.</string>
     <string name="about_section_licenses">Open source</string>
@@ -163,7 +163,22 @@
     <string name="about_license_android">AndroidX and Jetpack Compose · Apache License 2.0</string>
     <string name="about_license_cores">Bundled emulator cores keep their own licenses (BSD-3-Clause or GPL-3.0).</string>
     <string name="about_source">View source code on GitHub</string>
+    <string name="about_section_community">Community</string>
+    <string name="about_qq_group">QQ group</string>
+    <string name="about_qq_group_summary">Group %1$s · one-tap to join</string>
+    <string name="about_bilibili">Bilibili profile</string>
+    <string name="about_bilibili_summary">Follow RetroDroid for updates</string>
     <string name="about_section_legal">Legal</string>
+
+    <string name="welcome_title">Welcome to RetroDroid</string>
+    <string name="welcome_qq_title">QQ group</string>
+    <string name="welcome_qq_desc">Chinese community</string>
+    <string name="welcome_qq_number">Group: %1$s</string>
+    <string name="welcome_copy">Copy</string>
+    <string name="welcome_bilibili_title">Bilibili</string>
+    <string name="welcome_bilibili_desc">Follow for updates</string>
+    <string name="welcome_daily_note">Shown once per day</string>
+    <string name="community_group_copied">Group number copied</string>
 
     <string name="settings_section_updates">Updates</string>
     <string name="update_check">Check for updates</string>
