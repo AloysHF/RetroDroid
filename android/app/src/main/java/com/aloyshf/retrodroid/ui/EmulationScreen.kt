@@ -137,8 +137,14 @@ fun EmulationScreen(
     val screenshotSavedMessage = stringResource(R.string.screenshot_saved)
     val screenshotFailedMessage = stringResource(R.string.screenshot_failed)
 
-    val gameName = game?.name ?: "firmware"
-    val store = remember(game?.uri) {
+    // Firmware-only sessions have no content path, so key their save states by
+    // the boot model: otherwise every model of a model-based system shares one
+    // auto state and the resume prompt can restore another machine's snapshot.
+    val bootModel = system.bootOptions.firstOrNull()?.let { option ->
+        prefs.option(system.core, option.key, option.values.first())
+    }
+    val gameName = game?.name ?: bootModel?.let { "firmware_$it" } ?: "firmware"
+    val store = remember(game?.uri, gameName) {
         SaveStateStore(context, system.core, gameName, game?.uri ?: android.net.Uri.EMPTY)
     }
     val coreControls = system.controlsOption.isNotEmpty() &&
