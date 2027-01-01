@@ -4,6 +4,12 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import com.aloyshf.retrodroid.model.SystemInfo
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** Local calendar day (yyyy-MM-dd) used for once-per-day UI state. */
+fun localDay(): String = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())
 
 class Prefs(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("retrodroid", Context.MODE_PRIVATE)
@@ -113,6 +119,15 @@ class Prefs(context: Context) {
     fun setSystemOrder(order: List<String>) {
         prefs.edit().putString("system_order", order.joinToString(",")).apply()
     }
+
+    /** Local calendar day on which the daily welcome dialog was last dismissed. */
+    fun welcomeShownDate(): String? = prefs.getString("welcome_shown_date", null)
+
+    fun setWelcomeShownDate(day: String) {
+        prefs.edit().putString("welcome_shown_date", day).apply()
+    }
+
+    fun shouldShowWelcomeToday(): Boolean = welcomeShownDate() != localDay()
 }
 
 enum class Scaling {

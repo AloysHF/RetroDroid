@@ -43,6 +43,7 @@ import com.aloyshf.retrodroid.data.RomEntry
 import com.aloyshf.retrodroid.data.ThemeMode
 import com.aloyshf.retrodroid.data.UpdateChecker
 import com.aloyshf.retrodroid.data.UpdateInfo
+import com.aloyshf.retrodroid.data.localDay
 import com.aloyshf.retrodroid.data.romEntry
 import com.aloyshf.retrodroid.model.Registry
 import com.aloyshf.retrodroid.model.SystemInfo
@@ -57,6 +58,7 @@ import com.aloyshf.retrodroid.ui.RetroDroidTheme
 import com.aloyshf.retrodroid.ui.SettingsScreen
 import com.aloyshf.retrodroid.ui.SystemScreen
 import com.aloyshf.retrodroid.ui.UpdateAvailableDialog
+import com.aloyshf.retrodroid.ui.WelcomeDialog
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -149,9 +151,14 @@ private fun App(
 ) {
     val context = LocalContext.current
     val systems = remember { Registry.load(context) }
+    val prefs = remember { Prefs(context) }
     var access by remember { mutableStateOf(Library.hasAccess(context)) }
     var skipped by rememberSaveable { mutableStateOf(false) }
     var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+    // External front-end launches go straight into a game: never interrupt them.
+    var showWelcome by rememberSaveable {
+        mutableStateOf(pendingLaunch == null && prefs.shouldShowWelcomeToday())
+    }
     // Hoisted so the system list keeps its scroll position across sub-screens.
     val homeListState = rememberLazyListState()
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
@@ -324,6 +331,15 @@ private fun App(
             info = info,
             currentVersion = BuildConfig.VERSION_NAME,
             onDismiss = { updateInfo = null },
+        )
+    }
+
+    if (updateInfo == null && showWelcome && screen == Screen.Home) {
+        WelcomeDialog(
+            onDismiss = {
+                prefs.setWelcomeShownDate(localDay())
+                showWelcome = false
+            },
         )
     }
 }

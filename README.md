@@ -15,6 +15,7 @@
   <a href="android/app/build.gradle.kts"><img src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white" alt="Android 7.0+"></a>
   <a href="https://discord.gg/E4SQjXUkZy"><img src="https://img.shields.io/badge/Discord-Join%20Us-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
   <a href="https://qm.qq.com/q/LAO7DKAWUC"><img src="https://img.shields.io/badge/QQ%E7%BE%A4-Join%20Us-12B7F5?logo=tencent-qq&logoColor=white" alt="QQ Group"></a>
+  <a href="https://space.bilibili.com/522112685"><img src="https://img.shields.io/badge/B%E7%AB%99-%E6%AC%A2%E8%BF%8E%E5%85%B3%E6%B3%A8-FB7299?logo=bilibili&logoColor=white" alt="Bilibili"></a>
 </p>
 
 An all-in-one libretro frontend for Android. One APK, fourteen systems, no
